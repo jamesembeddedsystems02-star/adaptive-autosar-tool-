@@ -8,12 +8,17 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
-        variant: [v1-core-extension, v2-inline-p2, v3-tycho3, v4-extension-and-p2]
+        variant: [v0-original, v2-inline-p2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
+      - name: Pin Maven 3.9.9 (Tycho 4 does not run on Maven 3.10)
+        run: |
+          curl -fsSL --retry 5 --retry-delay 10 -o /tmp/mvn.tgz https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.9/apache-maven-3.9.9-bin.tar.gz
+          sudo tar -xzf /tmp/mvn.tgz -C /opt && echo /opt/apache-maven-3.9.9/bin >> "$GITHUB_PATH"
       - name: Environment
         run: |
           mvn -v
