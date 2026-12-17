@@ -19,7 +19,9 @@ jobs:
             build/araconfig.jar
             build/sample/validation_report.html
   tycho:
+    # Experimental until the Eclipse UI bundles land; does not block the build.
     runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
