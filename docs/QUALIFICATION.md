@@ -25,6 +25,8 @@ and what your project still has to produce.
 | References resolved by qualified path; ambiguity and wrong DEST rejected | `RobustnessTest` |
 | CLI errors are controlled (invalid paths, output/input collisions) | `CliTest` |
 | Java tests also run on Windows | CI job `windows` |
+| GUI smoke test in a running Eclipse workbench: open, edit, save, reopen, validate via F8, apply fixes | `UiSmokeTest` (CI job `tycho`, xvfb) |
+| The packaged desktop application starts and can open, edit, save, reopen and validate a project | `SmokeStartup` run by CI on the Linux product |
 
 ## What your project still has to do
 
@@ -55,8 +57,10 @@ and what your project still has to produce.
 
 ## Known limitations of 0.2.0
 
-- The Eclipse UI bundles aren't included yet: this workspace couldn't reach
-  the Eclipse p2 repositories. The headless core and CLI are complete.
+- The desktop application is smoke-tested on Linux only. The Windows build is
+  produced but not launched in CI.
+- The desktop application doesn't bundle a Java runtime; Java 17+ must be
+  installed.
 - Log and Trace, Persistency, PHM, Crypto and IAM settings are stored as
   AUTOSAR SDGs on the `PlatformModules` package rather than as native
   AUTOSAR elements. They survive a round trip through other tools, but
