@@ -1,0 +1,28 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libgtest-dev junit4 libhamcrest-java zip
+      - name: Build and test
+        run: JUNIT_CP=/usr/share/java/junit4.jar:/usr/share/java/hamcrest-core.jar ./test.sh
+      - name: Package
+        run: RELEASE_TAG=${GITHUB_REF_NAME} ./package.sh
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "AraConfig ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+          fi

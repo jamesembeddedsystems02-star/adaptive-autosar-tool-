@@ -103,6 +103,13 @@ docs/                        validation rules, qualification notes
 examples/radar_fusion        sample ARXML and validation report
 ```
 
+## Releases
+
+Download `araconfig-<version>.jar` (needs Java 17+), the C++ runtime headers and the example from the
+[Releases](../../releases) page. To cut a release, bump `Version.VERSION`, add a `CHANGELOG.md` entry, and push a
+tag `v<version>`. The `release` workflow then runs `test.sh`, builds the artefacts with `package.sh` and
+attaches them to the GitHub release along with `SHA256SUMS.txt`.
+
 ## Build systems
 
 - `./build.sh` / `./test.sh`: offline build with a plain JDK. Used in CI and where Maven Central is unreachable.
