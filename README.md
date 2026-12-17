@@ -9,8 +9,23 @@ and a headless CLI for CI.
 ```
  Author / import ARXML  ──►  Validate (+ solving actions)  ──►  Generate
    model + editors             consistency, ISO 26262,           C++ ara::com API, unit tests,
-   (Eclipse UI: next)          ISO/SAE 21434 rules               manifests, vsomeip, report
+   (Eclipse desktop app)       ISO/SAE 21434 rules               manifests, vsomeip, report
 ```
+
+## Desktop application
+
+Download `araconfig-desktop-<version>-linux.gtk.x86_64.tar.gz` or
+`araconfig-desktop-<version>-win32.win32.x86_64.zip` from the Releases page
+and unpack it. Then start `araconfig` (Linux) or `araconfig.exe` (Windows).
+You need Java 17 or newer installed.
+
+It opens in the AraConfig perspective:
+
+- **Open a project:** use AraConfig > New Sample Project, or File > Open File... on any `.arxml`.
+- **Edit:** select an element in the model tree to edit it in the form. Reference fields offer the valid targets. Right-click a category or list to add elements, or an element to delete it.
+- **Validate (F8):** findings appear in the AraConfig Validation view. Double-click a finding with a solving action to apply it.
+- **Generate (Shift+F8):** choose generators, model scopes and the output directory.
+- **Save (Ctrl+S):** writes ARXML atomically and re-validates.
 
 ## Working with DaVinci and other AUTOSAR tools
 
@@ -125,7 +140,10 @@ let you claim.
 ```
 bundles/com.araconfig.core   model, ARXML reader/writer, validation, generators (OSGi bundle)
 bundles/com.araconfig.cli    headless CLI (OSGi bundle)
+bundles/com.araconfig.ui     Eclipse workbench UI: model editor, validation view, commands, perspective
 tests/com.araconfig.core.tests  JUnit tests (OSGi test bundle)
+tests/com.araconfig.ui.tests    GUI smoke tests in a running workbench
+releng/com.araconfig.product desktop application (Linux, Windows)
 runtime/include/ara          ara::core / ara::com API with in-process loopback binding (C++14)
 releng/                      Tycho target platform and feature
 docs/                        validation rules, qualification notes
@@ -140,18 +158,17 @@ Download `araconfig-<version>.jar` (needs Java 17+), the C++ runtime headers and
 ## Build systems
 
 - `./build.sh` / `./test.sh`: offline build with a plain JDK. Used in CI and where Maven Central is unreachable.
-- `mvn verify`: Eclipse Tycho build of the OSGi bundles, feature and p2 repository. Needs Maven Central and `download.eclipse.org`.
+- `mvn verify`: Eclipse Tycho build of the OSGi bundles, the desktop application (Linux, Windows), the GUI tests and the p2 repository. Needs Maven 3.9.x (Tycho 4 doesn't run on Maven 3.10), Maven Central and `download.eclipse.org`. Run it under `xvfb-run` on a headless Linux machine.
 
 ## Status
 
-0.2.0 contains the headless tool chain: model, ARXML, 77 validation rules, 9 generators and the CLI. It is covered by 57 Java tests and 34 generated C++ tests, which also run clean under AddressSanitizer, UBSan and ThreadSanitizer.
+0.3.0 adds the Eclipse desktop application (model editor, validation view with quick fixes, F8/Shift+F8, generate dialog) to the headless tool chain (model, ARXML, 77 validation rules, 9 generators, CLI). It is covered by 57 Java tests and 34 generated C++ tests, which also run clean under AddressSanitizer, UBSan and ThreadSanitizer.
 
 Next:
 
-1. Eclipse RCP workbench: project explorer, form editors per element, validation view with quick fixes, generate action
-2. EMF-based model
-3. Native ARXML for platform modules
-4. Diagnostics (ara::diag)
-5. E2E profile implementation in the runtime
+1. EMF-based model
+2. Native ARXML for platform modules
+3. Diagnostics (ara::diag)
+4. E2E profile implementation in the runtime
 
 See [docs/QUALIFICATION.md](docs/QUALIFICATION.md) for known limitations.

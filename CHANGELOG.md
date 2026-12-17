@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0 - 2026-12-17
+
+### Added
+- **Eclipse desktop application** (Linux x86_64, Windows x86_64), in the same style as DaVinci Developer Adaptive:
+  - **Model editor:** the model tree (categories, elements and their nested lists) beside a property form. Ids are shown in hex, enums as combos, and references (`...Ref`) get pickers listing valid targets. Elements can be added and deleted from the context menu. Save is atomic and re-runs validation.
+  - **AraConfig Validation view:** findings grouped by standard. Double-click a finding to apply its solving action.
+  - **Commands:** Validate (F8), Generate (Shift+F8), New Sample Project. They're in the AraConfig menu and on the toolbar.
+  - **Generate dialog:** choose generators, model scopes and the output directory, set the vsomeip log level, and optionally remove stale files.
+  - **AraConfig perspective** (project explorer, editors, validation view), which opens by default.
+- **GUI tests (#1):**
+  - a smoke test in a real Eclipse workbench under xvfb: open, edit, save, reopen, validate through the F8 command, apply fixes
+  - a smoke test of the packaged Linux application, which CI launches to open, edit, save, reopen and validate the sample project
+- The release workflow builds, smoke-tests and attaches the desktop applications to each release.
+
+### Fixed
+- **Eclipse/Tycho build:** Tycho 4 doesn't run on the Maven 3.10 that GitHub's runners now ship. It failed with `No implementation for MavenTargetLocationFactory was bound`. CI now pins Maven 3.9.9 and uses Tycho 4.0.13. The Tycho job is no longer experimental; it blocks merges.
+
+### Notes
+- The desktop application needs Java 17 or newer installed.
+- The offline `build.sh` / `test-java.sh` scripts build the headless tool only. The desktop application is built with `mvn verify` (Maven 3.9.x).
+
 ## 0.2.0 - 2026-12-17
 
 ### Added

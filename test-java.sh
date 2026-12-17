@@ -9,7 +9,7 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";" ;; esac
 : "${JUNIT_CP:?set JUNIT_CP to junit-4.13.jar${SEP}hamcrest-core-1.3.jar}"
 rm -rf build/test-classes && mkdir -p build/test-classes
 javac --release 17 -Xlint:all -Werror -cp "build/classes${SEP}${JUNIT_CP}" -d build/test-classes \
-  $(find tests -name '*.java')
+  $(find tests -name '*.java' -not -path 'tests/com.araconfig.ui.tests/*')
 java -cp "build/classes${SEP}build/test-classes${SEP}${JUNIT_CP}" org.junit.runner.JUnitCore \
   com.araconfig.core.tests.ValidatorTest com.araconfig.core.tests.ArxmlTest \
   com.araconfig.core.tests.GeneratorTest com.araconfig.core.tests.ScopeAndGeneratorTest \

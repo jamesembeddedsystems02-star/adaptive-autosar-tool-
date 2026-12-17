@@ -1,3 +1,3 @@
-0e913f7b3416de90139e955fb9d27bbc5a85a2b9f05c53f1143ae7f954711e17  araconfig-0.1.0.jar
-100d0b50cd8686ec628dbc6458cd73d13108c3f406dcf528d72389f25456797b  araconfig-example-0.1.0.zip
-e7eb18bc9d4a46a88dd4172feccb69f2e21aa9ab05ad49797a6205e8fed19e65  araconfig-runtime-0.1.0.tar.gz
+f07776fa86c3353a1db3b959c5cf4cffa14f612ff3d865ef785fa6b289e8cb70  araconfig-0.2.0.jar
+bf51ad68dc9af0d40adf41996d970a97e3260641f3ca927448e1873141cb1817  araconfig-example-0.2.0.zip
+e7e97dbe0b4fd0bdbaadcbf45566c56be2d2a9f56cfbb79b44180d32fdf45d3c  araconfig-runtime-0.2.0.tar.gz

@@ -40,11 +40,35 @@ jobs:
           java -jar build/araconfig.jar generate -p smoke -o smoke-gen
           test -f smoke-gen/generation_report.html
   tycho:
-    # Experimental until the Eclipse UI bundles land; does not block the build.
+    # Eclipse/OSGi build: all bundles, the feature, core tests in OSGi and the
+    # GUI smoke test in a real workbench under xvfb.
     runs-on: ubuntu-24.04
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: '17'}
-      - run: mvn -B verify
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Pin Maven 3.9.9 (Tycho 4 does not run on Maven 3.10)
+        run: |
+          curl -fsSL --retry 5 --retry-delay 10 -o /tmp/mvn.tgz https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.9/apache-maven-3.9.9-bin.tar.gz
+          sudo tar -xzf /tmp/mvn.tgz -C /opt && echo /opt/apache-maven-3.9.9/bin >> "$GITHUB_PATH"
+      - name: GUI test dependencies
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0t64
+      - name: Build and test
+        run: xvfb-run -a mvn -B verify
+      - name: Packaged application smoke test (Linux)
+        run: |
+          set -e
+          ls releng/com.araconfig.product/target/products/
+          rm -rf /tmp/app && mkdir -p /tmp/app
+          tar -xzf releng/com.araconfig.product/target/products/araconfig-desktop-*-linux.gtk.x86_64.tar.gz -C /tmp/app
+          ls /tmp/app /tmp/app/araconfig | head -20
+          xvfb-run -a timeout 300 /tmp/app/araconfig/araconfig -nosplash -consoleLog -data /tmp/ws \
+            -vmargs -Daraconfig.smoke=/tmp/smoke.txt || true
+          echo "smoke result:"; cat /tmp/smoke.txt
+          grep -q "^OK " /tmp/smoke.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: araconfig-desktop
+          path: |
+            releng/com.araconfig.product/target/products/*.zip
+            releng/com.araconfig.product/target/products/*.tar.gz

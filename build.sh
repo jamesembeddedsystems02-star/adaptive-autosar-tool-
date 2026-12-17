@@ -5,6 +5,6 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf build/classes && mkdir -p build/classes
-javac --release 17 -Xlint:all -Werror -d build/classes $(find bundles -path '*/src/main/java/*.java')
+javac --release 17 -Xlint:all -Werror -d build/classes $(find bundles -path '*/src/main/java/*.java' -not -path 'bundles/com.araconfig.ui/*')
 jar --create --file build/araconfig.jar --main-class com.araconfig.cli.Main -C build/classes .
 echo "built build/araconfig.jar"
