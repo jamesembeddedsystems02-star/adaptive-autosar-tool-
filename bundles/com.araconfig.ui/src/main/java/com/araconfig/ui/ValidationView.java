@@ -39,7 +39,8 @@ public class ValidationView extends ViewPart {
 
     /** Validates the editor's model and shows the result; returns the view (null if it cannot open). */
     public static ValidationView validateAndShow(ArxmlEditor editor) {
-        List<Diagnostic> d = Validator.validate(editor.getProject());
+        List<Diagnostic> d = new ArrayList<>(Validator.validate(editor.getProject()));
+        d.addAll(schemaFindings(editor));
         IWorkbenchPage page = editor.getSite() != null ? editor.getSite().getPage()
                 : PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
         try {
@@ -49,6 +50,31 @@ public class ValidationView extends ViewPart {
         } catch (PartInitException e) {
             return null;
         }
+    }
+
+    /**
+     * AUTOSAR XSD findings for the file as saved on disk, when ARACONFIG_SCHEMA_DIR
+     * names a folder with the licensed schemas; otherwise none.
+     */
+    static List<Diagnostic> schemaFindings(ArxmlEditor editor) {
+        List<Diagnostic> out = new ArrayList<>();
+        java.nio.file.Path dir = com.araconfig.core.arxml.SchemaValidator.fromEnvironment();
+        if (dir == null) {
+            return out;
+        }
+        try {
+            for (com.araconfig.core.arxml.SchemaValidator.Finding f
+                    : com.araconfig.core.arxml.SchemaValidator.validate(editor.getFile(), dir)) {
+                out.add(new Diagnostic("XSD", "error".equals(f.severity()) ? Severity.ERROR : Severity.WARNING,
+                        Diagnostic.Domain.CONSISTENCY, editor.getFile().getFileName() + ":" + f.line() + ":"
+                                + f.column(), f.message() + (editor.isDirty() ? " (saved file; save to recheck)" : ""),
+                        null));
+            }
+        } catch (com.araconfig.core.arxml.ArxmlException e) {
+            out.add(new Diagnostic("XSD", Severity.WARNING, Diagnostic.Domain.CONSISTENCY,
+                    editor.getFile().getFileName().toString(), e.getMessage(), null));
+        }
+        return out;
     }
 
     public List<Diagnostic> getDiagnostics() {

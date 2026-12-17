@@ -48,6 +48,11 @@ public class ArxmlTest {
     }
 
     @Test
+    public void outputUsesLfOnEveryPlatform() {
+        assertTrue(!write(Samples.radarFusion()).contains("\r"));
+    }
+
+    @Test
     public void schemaLocationFollowsRelease() {
         Project p = Samples.radarFusion();
         p.autosarRelease = "R24-11";
@@ -106,7 +111,7 @@ public class ArxmlTest {
         ArxmlReader.Import imp = ArxmlReader.importFiles(dir);
         assertEquals(1, imp.files().size());
         assertTrue(imp.warnings().toString(), imp.warnings().stream()
-                .anyMatch(w -> w.contains("DDS-SERVICE-INTERFACE-DEPLOYMENT") && w.contains("not imported")));
+                .anyMatch(w -> w.contains("DDS-SERVICE-INTERFACE-DEPLOYMENT") && w.contains("preserved unchanged")));
     }
 
     @Test(expected = ArxmlException.class)

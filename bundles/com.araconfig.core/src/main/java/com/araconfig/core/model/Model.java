@@ -407,6 +407,28 @@ public final class Model {
         }
     }
 
+    /**
+     * An ARXML package element AraConfig does not model (for example a
+     * PERSISTENCY-KEY-VALUE-DATABASE written by another tool). It is kept
+     * verbatim and written back under its original package path, so a round
+     * trip does not lose it. It is not editable or validated by AraConfig.
+     */
+    public static final class ForeignElement extends Element {
+        /** XML tag, e.g. PERSISTENCY-KEY-VALUE-DATABASE. */
+        public final String tag;
+        /** Absolute path of the owning package, e.g. /Vendor/Persistency. */
+        public final String packagePath;
+        /** The element as XML (whitespace-only text removed). */
+        public final String xml;
+
+        public ForeignElement(String name, String tag, String packagePath, String xml) {
+            super(name);
+            this.tag = tag;
+            this.packagePath = packagePath;
+            this.xml = xml;
+        }
+    }
+
     public static final class IamGrant extends Element {
         public String processRef = "";
         public GrantKind kind = GrantKind.COM_FIND;

@@ -75,6 +75,9 @@ public final class ModelNode {
     }
 
     private static String categoryLabel(Project p, List<?> l) {
+        if (l == p.foreign) {
+            return "Preserved elements (read-only)";
+        }
         for (Map.Entry<String, List<? extends Model.Element>> e : p.categories().entrySet()) {
             if (e.getValue() == l) {
                 return e.getKey();

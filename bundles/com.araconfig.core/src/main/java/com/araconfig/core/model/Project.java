@@ -73,6 +73,15 @@ public final class Project {
     public final List<PhmSupervision> supervisions = new ArrayList<>();
     public final List<CryptoKeySlot> keySlots = new ArrayList<>();
     public final List<IamGrant> grants = new ArrayList<>();
+    /** Elements read from ARXML that AraConfig does not model; preserved verbatim. */
+    public final List<Model.ForeignElement> foreign = new ArrayList<>();
+
+    /**
+     * Original ARXML path of every element read from a file. The writer uses it
+     * to rewrite references inside {@link #foreign} elements when AraConfig's
+     * package layout moves the referenced element.
+     */
+    public final java.util.Map<Object, String> importedPaths = new java.util.IdentityHashMap<>();
 
     /** Category name to list, in tree order; used by the UI and validation. */
     public Map<String, List<? extends Element>> categories() {

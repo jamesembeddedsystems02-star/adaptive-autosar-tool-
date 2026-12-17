@@ -30,7 +30,8 @@ public final class GeneratorRegistry {
                     Map.of(), (g, s, a) -> g.platform(s)),
             manifest("machine-manifest", "Machine manifest (function groups, network endpoints)", Map.of(),
                     (g, s, a) -> g.machines(s)),
-            manifest("vsomeip", "vsomeip 3 configuration per machine",
+            manifest("vsomeip", "vsomeip 3 configuration per machine (for a vsomeip-based platform binding; "
+                    + "AraConfig's loopback runtime does not use it)",
                     Map.of("log-level", "vsomeip log level: trace, debug, info, warning, error (default info)"),
                     (g, s, a) -> g.vsomeip(s, a.getOrDefault("log-level", "info"))));
 

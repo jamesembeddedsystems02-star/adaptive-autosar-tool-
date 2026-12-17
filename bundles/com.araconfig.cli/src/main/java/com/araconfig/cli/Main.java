@@ -4,6 +4,8 @@ import com.araconfig.core.Version;
 import com.araconfig.core.arxml.ArxmlException;
 import com.araconfig.core.arxml.ArxmlReader;
 import com.araconfig.core.arxml.ArxmlWriter;
+import com.araconfig.core.arxml.Migration;
+import com.araconfig.core.arxml.SchemaValidator;
 import com.araconfig.core.gen.Generator;
 import com.araconfig.core.gen.GeneratorRegistry;
 import com.araconfig.core.gen.Generators;
@@ -166,13 +168,17 @@ public final class Main {
                 + "  list-model-files                        ARXML files that make up the project\n"
                 + "  list-scopes                             model scopes usable with --scope\n"
                 + "  list-generators                         generators and their arguments\n"
-                + "  validate [--report r.html] [--fix -o OUT.arxml]\n"
-                + "                                          run all rules (always the whole project)\n"
+                + "  validate [--report r.html] [--fix -o OUT.arxml] [--schema-dir DIR]\n"
+                + "                                          run all rules (always the whole project); with a\n"
+                + "                                          schema directory also AUTOSAR XSD validation\n"
                 + "  generate -o DIR [-m G1,G2] [-x G] [--scope S]... [--generator-arg G:key=value]... [--remove-stale]\n"
                 + "                                          validate, then generate (refused on errors); output is\n"
                 + "                                          written as one transaction and rolled back on failure\n"
-                + "  export -o OUT.arxml [--release R20-11|R21-11|R22-11|R23-11|R24-11]\n"
-                + "                                          merge the project into one file / retarget release\n\n"
+                + "  export -o OUT.arxml [--release R20-11|R21-11|R22-11|R23-11|R24-11] [--schema-dir DIR]\n"
+                + "                                          merge into one file / migrate release; refused if the\n"
+                + "                                          round trip loses data or the XSD check fails\n\n"
+                + "AUTOSAR schemas are not shipped: --schema-dir or ARACONFIG_SCHEMA_DIR names the folder with\n"
+                + "your licensed AUTOSAR_000xx.xsd files.\n\n"
                 + "exit codes: 0 ok, 1 validation errors, 2 usage, 3 I/O or ARXML error");
     }
 
@@ -213,6 +219,7 @@ public final class Main {
         for (Map.Entry<String, List<? extends Element>> c : p.categories().entrySet()) {
             out.println(String.format("  %-32s %d", c.getKey(), c.getValue().size()));
         }
+        out.println(String.format("  %-32s %d", "Preserved (not modelled)", p.foreign.size()));
         return OK;
     }
 
@@ -235,8 +242,33 @@ public final class Main {
         return OK;
     }
 
+    /** Schema directory from --schema-dir or ARACONFIG_SCHEMA_DIR; null when neither is set. */
+    private static Path schemaDir(Opts o) {
+        return o.schemaDir != null ? o.schemaDir : SchemaValidator.fromEnvironment();
+    }
+
+    /** Prints schema findings; returns true when there were errors. */
+    private boolean printSchemaFindings(List<SchemaValidator.Finding> findings) {
+        findings.forEach(f -> out.println(f));
+        return SchemaValidator.hasErrors(findings);
+    }
+
     private int cmdValidate(Opts o) throws IOException {
         List<Path> inputs = ArxmlReader.importFiles(o.inputs.toArray(new Path[0])).files();
+        boolean schemaErrors = false;
+        Path xsd = schemaDir(o);
+        if (xsd != null) {
+            int checked = 0;
+            for (Path in : inputs) {
+                schemaErrors |= printSchemaFindings(SchemaValidator.validate(in, xsd));
+                checked++;
+            }
+            out.println("schema: " + checked + " file(s) checked against " + xsd
+                    + (schemaErrors ? " - errors found" : " - valid"));
+        } else {
+            out.println("schema: not checked (use --schema-dir DIR or set " + SchemaValidator.ENV
+                    + " for AUTOSAR XSD validation)");
+        }
         guard("--report", o.report, inputs);
         if (o.report != null && o.fix && o.output != null) {
             guard("--report", o.report, List.of(o.output));
@@ -269,7 +301,8 @@ public final class Main {
                     HtmlReport.render(p, diags).getBytes(StandardCharsets.UTF_8));
             out.println("report " + o.report);
         }
-        return printDiagnostics(diags);
+        int model = printDiagnostics(diags);
+        return schemaErrors ? VALIDATION_ERRORS : model;
     }
 
     private int cmdGenerate(Opts o) throws IOException {
@@ -307,21 +340,38 @@ public final class Main {
         }
     }
 
-    private int cmdExport(Opts o) {
+    private int cmdExport(Opts o) throws IOException {
         if (o.output == null) {
             err.println("error: export needs -o OUT.arxml");
             return USAGE;
         }
+        guard("-o", o.output, ArxmlReader.importFiles(o.inputs.toArray(new Path[0])).files());
         Project p = load(o);
-        if (o.release != null) {
-            if (!Project.RELEASE_SCHEMAS.containsKey(o.release)) {
-                err.println("error: unsupported release " + o.release);
-                return USAGE;
-            }
-            p.autosarRelease = o.release;
+        String release = o.release != null ? o.release : p.autosarRelease;
+        if (!Project.RELEASE_SCHEMAS.containsKey(release)) {
+            err.println("error: unsupported release " + release + " (supported: "
+                    + String.join(", ", Project.RELEASE_SCHEMAS.keySet()) + ")");
+            return USAGE;
         }
-        ArxmlWriter.write(p, o.output);
-        out.println("exported " + o.output + " (" + p.autosarRelease + ")");
+        byte[] xml;
+        try {
+            xml = Migration.export(p, release);
+        } catch (Migration.LossException e) {
+            err.println("error: " + e.getMessage());
+            return VALIDATION_ERRORS;
+        }
+        Path xsd = schemaDir(o);
+        if (xsd != null) {
+            List<SchemaValidator.Finding> f = SchemaValidator.validate(xml, release, xsd, o.output.toString());
+            if (printSchemaFindings(f)) {
+                err.println("error: the export does not conform to " + Project.RELEASE_SCHEMAS.get(release)
+                        + "; nothing was written");
+                return VALIDATION_ERRORS;
+            }
+        }
+        com.araconfig.core.io.SafeFiles.atomicWrite(o.output, xml);
+        out.println("exported " + o.output + " (" + release + ", round trip verified"
+                + (xsd != null ? ", schema valid" : ", schema not checked") + ")");
         return OK;
     }
 
@@ -336,6 +386,7 @@ public final class Main {
         Path report;
         String sample;
         String release;
+        Path schemaDir;
         boolean fix;
         boolean removeStale;
 
@@ -363,7 +414,7 @@ public final class Main {
                     a = a.substring(0, 2);
                 }
                 boolean needsValue = List.of("-p", "--project", "-o", "--output", "--report", "--sample", "--release",
-                        "-m", "--generators", "-x", "--exclude", "--scope", "--generator-arg").contains(a);
+                        "-m", "--generators", "-x", "--exclude", "--scope", "--generator-arg", "--schema-dir").contains(a);
                 if (needsValue && value == null) {
                     if (i + 1 >= args.length) {
                         return null;
@@ -387,6 +438,9 @@ public final class Main {
                         break;
                     case "--release":
                         o.release = value;
+                        break;
+                    case "--schema-dir":
+                        o.schemaDir = Path.of(value);
                         break;
                     case "-m":
                     case "--generators":

@@ -243,6 +243,19 @@ public class RobustnessTest {
     }
 
     @Test
+    public void twoAraConfigFilesMergeDespiteOwnStdTypeCopies() throws Exception {
+        Path dir = Files.createTempDirectory("merge");
+        ArxmlWriter.write(Samples.radarFusion(), dir.resolve("a.arxml"));
+        Project other = new Project();
+        other.packageRoot = "Other";
+        DataType t = new DataType("OtherType");
+        other.dataTypes.add(t);
+        ArxmlWriter.write(other, dir.resolve("b.arxml"));
+        ArxmlReader.Import imp = ArxmlReader.importFiles(dir);
+        assertEquals(7, imp.project().dataTypes.size());
+    }
+
+    @Test
     public void wrongDestIsRejected() throws Exception {
         String x = HEAD + iface("A", "Door", "/P/Types/Speed", "SERVICE-INTERFACE") + TYPES + TAIL;
         try {
