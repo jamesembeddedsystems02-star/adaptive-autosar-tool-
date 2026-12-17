@@ -108,8 +108,12 @@ public final class ArxmlWriter {
             t.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
             t.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "2");
             w.doc.setXmlStandalone(true);
-            t.transform(new DOMSource(w.doc), new StreamResult(os));
-        } catch (TransformerException e) {
+            // Always LF: the JDK serialiser uses the platform line separator, which would make
+            // the same model produce different bytes (and hashes) on Windows and Linux.
+            java.io.StringWriter text = new java.io.StringWriter();
+            t.transform(new DOMSource(w.doc), new StreamResult(text));
+            os.write(text.toString().replace("\r\n", "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (TransformerException | java.io.IOException e) {
             throw new ArxmlException("Cannot serialise ARXML: " + e.getMessage(), e);
         }
     }
