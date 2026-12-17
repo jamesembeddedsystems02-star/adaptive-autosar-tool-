@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **SOME/IP wire format (#6, step 1 of 3)** in `runtime/include/ara/com/someip/serializer.h`, following PRS_SOMEIP:
+  - big-endian integers
+  - `bool` as one byte; values other than 0/1 are malformed
+  - IEEE 754 floats
+  - strings with a 32-bit length field, UTF-8 BOM and terminating NUL
+  - dynamic arrays with a 32-bit byte-length field; fixed arrays and structs without a length field; enums as their underlying type
+  - the 16-byte message header, with decoding checks for length, protocol version and message type
+- Deserialization is bounds-checked and returns `false` on malformed input.
+- **Generated serializers:** every generated struct and enum has `Serialize`/`Deserialize` overloads. Unknown enum values are rejected as malformed.
+- **Tests:**
+  - generated `test/SomeipSerialization_test.cpp`: a round trip for every data type, every truncation of the encoding rejected, trailing bytes rejected, unknown enum values rejected
+  - new runtime unit tests (`runtime/test`) with byte-exact expectations, run by `test.sh`
+
+Steps 2 and 3, the network transport with SOME/IP-SD and the two-process integration test, follow. The runtime still reports the `loopback` binding.
+
+### Verified
+- 68 Java tests.
+- The generated sample builds with `-Werror` and passes its 44 tests. The 7 runtime tests pass.
+- ASan/UBSan are clean, including a 300,000-input random fuzz of the deserializers and the header decoder.
+- clang-tidy reports no findings.
+
 ## 0.4.0 - 2026-12-18
 
 ### Added

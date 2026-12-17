@@ -122,8 +122,8 @@ Exit codes: `0` ok, `1` validation errors, `2` usage, `3` I/O or ARXML error.
 
 | Generator | Output |
 |---|---|
-| `cpp-api` | `include/<ns>/<Type>.h` data types; `include/<ns>/<Iface>_common.h`, `_proxy.h`, `_skeleton.h` (ara::com: FindService, StartFindService, OfferService, events, methods incl. kPoll, fields); instance-specifier mappings |
-| `cpp-tests` | `test/<Iface>_test.cpp`: GoogleTest for every event, method and field, error paths, find/offer, poll mode, version check |
+| `cpp-api` | `include/<ns>/<Type>.h` data types with SOME/IP `Serialize`/`Deserialize` (PRS_SOMEIP wire format); `include/<ns>/<Iface>_common.h`, `_proxy.h`, `_skeleton.h` (ara::com: FindService, StartFindService, OfferService, events, methods incl. kPoll, fields); instance-specifier mappings |
+| `cpp-tests` | `test/<Iface>_test.cpp`: GoogleTest for every event, method and field, error paths, find/offer, poll mode, version check. `test/SomeipSerialization_test.cpp`: SOME/IP round trip and malformed-input tests for every data type |
 | `app-templates` | `src/<Process>/main.cpp`, written once and kept on regeneration (`app-templates:overwrite=true` to replace) |
 | `cmake` | `CMakeLists.txt` |
 | `exec-manifest` | `manifests/<machine>/<process>/execution_manifest.json` |

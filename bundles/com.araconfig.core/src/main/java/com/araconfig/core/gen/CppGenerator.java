@@ -101,6 +101,7 @@ public final class CppGenerator {
         for (ServiceInterface si : interfacesInScope(processes)) {
             test(si, deploymentOf(si));
         }
+        serializationTests();
     }
 
     void templates(java.util.Set<String> processes) {
@@ -125,6 +126,7 @@ public final class CppGenerator {
         TreeSet<String> incs = new TreeSet<>();
         incs.add("<cstdint>");
         incs.add("\"ara/core/types.h\"");
+        incs.add("\"ara/com/someip/serializer.h\"");
         List<String> refs = new ArrayList<>();
         if (t.category == TypeCategory.STRUCT) {
             t.members.forEach(m -> refs.add(m.typeRef));
@@ -157,7 +159,20 @@ public final class CppGenerator {
                 }
                 sb.append(String.join(" &&\n         ", cmp)).append(";\n}\n\n");
                 sb.append("inline bool operator!=(const ").append(t.name).append("& lhs, const ").append(t.name)
-                        .append("& rhs) noexcept {\n  return !(lhs == rhs);\n}\n");
+                        .append("& rhs) noexcept {\n  return !(lhs == rhs);\n}\n\n");
+                sb.append("/// SOME/IP: members in model order, no length field.\n")
+                        .append("inline void Serialize(::ara::com::someip::Writer& w, const ").append(t.name)
+                        .append("& v) {\n  using ::ara::com::someip::Serialize;\n");
+                for (StructMember m : t.members) {
+                    sb.append("  Serialize(w, v.").append(m.name).append(");\n");
+                }
+                sb.append("}\n\ninline bool Deserialize(::ara::com::someip::Reader& r, ").append(t.name)
+                        .append("& v) {\n  using ::ara::com::someip::Deserialize;\n  return ");
+                List<String> des = new ArrayList<>();
+                for (StructMember m : t.members) {
+                    des.add("Deserialize(r, v." + m.name + ")");
+                }
+                sb.append(String.join(" &&\n         ", des)).append(";\n}\n");
                 break;
             case ENUM:
                 sb.append("enum class ").append(t.name).append(" : ").append(n.type(t.baseRef)).append(" {\n");
@@ -166,7 +181,21 @@ public final class CppGenerator {
                     sb.append("  ").append(e.name).append(" = ").append(e.value).append(signed ? "" : "U")
                             .append(",\n");
                 }
-                sb.append("};\n");
+                sb.append("};\n\n");
+                String ut = n.type(t.baseRef);
+                sb.append("/// SOME/IP: underlying ").append(ut).append("; unknown values are malformed.\n")
+                        .append("inline void Serialize(::ara::com::someip::Writer& w, ").append(t.name)
+                        .append(" v) {\n  ::ara::com::someip::Serialize(w, static_cast<").append(ut)
+                        .append(">(v));\n}\n\n")
+                        .append("inline bool Deserialize(::ara::com::someip::Reader& r, ").append(t.name)
+                        .append("& v) {\n  ").append(ut).append(" raw{};\n")
+                        .append("  if (!::ara::com::someip::Deserialize(r, raw)) {\n    return false;\n  }\n")
+                        .append("  const ").append(t.name).append(" c = static_cast<").append(t.name)
+                        .append(">(raw);\n  switch (c) {\n");
+                for (Enumerator e : t.enumerators) {
+                    sb.append("    case ").append(t.name).append("::").append(e.name).append(":\n");
+                }
+                sb.append("      v = c;\n      return true;\n    default:\n      return false;\n  }\n}\n");
                 break;
             case VECTOR:
                 sb.append("using ").append(t.name).append(" = ara::core::Vector<").append(n.type(t.baseRef))
@@ -780,6 +809,56 @@ public final class CppGenerator {
         }
         sb.append("}  // namespace\n");
         out.put("test/" + si.name + "_test.cpp", sb.toString());
+    }
+
+    /** Round-trip and malformed-input tests of the SOME/IP serialization of every data type. */
+    void serializationTests() {
+        if (p.dataTypes.isEmpty()) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder(header);
+        sb.append("// SOME/IP payload serialization of every model data type: round trip of a sample\n")
+                .append("// value, exact consumption, truncated input rejected.\n\n")
+                .append("#include <gtest/gtest.h>\n\n#include <cstdint>\n#include <vector>\n\n")
+                .append("#include \"ara/com/someip/serializer.h\"\n");
+        TreeSet<String> incs = new TreeSet<>();
+        p.dataTypes.forEach(t -> incs.add(CppNames.nsPath(t.namespace) + t.name + ".h"));
+        incs.forEach(i -> sb.append("#include \"").append(i).append("\"\n"));
+        sb.append("\nnamespace {\n\ntemplate <typename T>\nvoid ExpectRoundTrip(const T& value) {\n")
+                .append("  const std::vector<std::uint8_t> bytes = ara::com::someip::ToBytes(value);\n")
+                .append("  T back{};\n  ASSERT_TRUE(ara::com::someip::FromBytes(bytes, back));\n")
+                .append("  EXPECT_TRUE(back == value);\n")
+                .append("  for (std::size_t cut = 0U; cut < bytes.size(); ++cut) {\n")
+                .append("    std::vector<std::uint8_t> shortened(bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>(cut));\n")
+                .append("    T partial{};\n    EXPECT_FALSE(ara::com::someip::FromBytes(shortened, partial)) << \"cut at \" << cut;\n")
+                .append("  }\n  std::vector<std::uint8_t> longer = bytes;\n  longer.push_back(0U);\n")
+                .append("  T extra{};\n  EXPECT_FALSE(ara::com::someip::FromBytes(longer, extra));\n}\n\n");
+        for (DataType t : p.dataTypes) {
+            String ct = n.type(t.name);
+            sb.append("TEST(SomeipSerialization, ").append(t.name).append("RoundTrip) {\n  ").append(ct)
+                    .append(" value{};\n");
+            if (t.category == TypeCategory.VECTOR) {
+                sb.append("  value.resize(2U);\n");
+            } else if (t.category == TypeCategory.ENUM && !t.enumerators.isEmpty()) {
+                sb.append("  value = ").append(ct).append("::").append(t.enumerators.get(t.enumerators.size() - 1).name)
+                        .append(";\n");
+            }
+            sb.append("  ExpectRoundTrip(value);\n}\n\n");
+            if (t.category == TypeCategory.ENUM) {
+                long max = t.enumerators.stream().mapToLong(e -> e.value).max().orElse(0);
+                long unknown = max + 1;
+                long limit = t.baseRef.equals("uint8") ? 255 : t.baseRef.equals("int8") ? 127 : Long.MAX_VALUE;
+                if (unknown <= limit && t.enumerators.stream().noneMatch(e -> e.value == unknown)) {
+                    String ut = n.type(t.baseRef);
+                    sb.append("TEST(SomeipSerialization, ").append(t.name).append("UnknownValueIsMalformed) {\n")
+                            .append("  const auto bytes = ara::com::someip::ToBytes(static_cast<").append(ut)
+                            .append(">(").append(unknown).append("));\n  ").append(ct)
+                            .append(" v{};\n  EXPECT_FALSE(ara::com::someip::FromBytes(bytes, v));\n}\n\n");
+                }
+            }
+        }
+        sb.append("}  // namespace\n");
+        out.put("test/SomeipSerialization_test.cpp", sb.toString());
     }
 
     // ------------------------------------------------------------------ process artefacts
