@@ -1,5 +1,9 @@
 name: release
+# Run from the Actions tab ("Run workflow"), or push a tag v<version>.
+# Builds and tests everything, then publishes GitHub release v<Version.VERSION>
+# with the jar, C++ runtime headers, example and SHA256SUMS.txt.
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 permissions:
@@ -13,16 +17,21 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - name: Dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake g++ libgtest-dev junit4 libhamcrest-java zip
+      - name: Release tag
+        run: |
+          V=$(sed -n 's/.*VERSION = "\(.*\)";/\1/p' bundles/com.araconfig.core/src/main/java/com/araconfig/core/Version.java)
+          echo "TAG=v$V" >> "$GITHUB_ENV"
       - name: Build and test
         run: JUNIT_CP=/usr/share/java/junit4.jar:/usr/share/java/hamcrest-core.jar ./test.sh
       - name: Package
-        run: RELEASE_TAG=${GITHUB_REF_NAME} ./package.sh
-      - name: Publish release assets
+        run: RELEASE_TAG=$TAG ./package.sh
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          awk '/^## /{n++} n==1' CHANGELOG.md > notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/* --title "AraConfig ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "AraConfig ${TAG#v}" --notes-file notes.md
           fi
