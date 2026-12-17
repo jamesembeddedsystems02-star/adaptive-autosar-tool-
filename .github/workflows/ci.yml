@@ -60,7 +60,8 @@ jobs:
           set -e
           ls releng/com.araconfig.product/target/products/
           rm -rf /tmp/app && mkdir -p /tmp/app
-          unzip -q releng/com.araconfig.product/target/products/araconfig-desktop-*-linux.gtk.x86_64.zip -d /tmp/app
+          tar -xzf releng/com.araconfig.product/target/products/araconfig-desktop-*-linux.gtk.x86_64.tar.gz -C /tmp/app
+          ls /tmp/app /tmp/app/araconfig | head -20
           xvfb-run -a timeout 300 /tmp/app/araconfig/araconfig -nosplash -consoleLog -data /tmp/ws \
             -vmargs -Daraconfig.smoke=/tmp/smoke.txt || true
           echo "smoke result:"; cat /tmp/smoke.txt
@@ -68,4 +69,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: araconfig-desktop
-          path: releng/com.araconfig.product/target/products/*.zip
+          path: |
+            releng/com.araconfig.product/target/products/*.zip
+            releng/com.araconfig.product/target/products/*.tar.gz
