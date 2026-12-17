@@ -143,9 +143,10 @@ class ServiceBinding final {
     std::lock_guard<std::mutex> lock(mutex_);
     return poll_;
   }
-  void Enqueue(std::function<void()> call) {
+  /// Queues a call; cancel runs instead of call if the service stops first.
+  void Enqueue(std::function<void()> call, std::function<void()> cancel) {
     std::lock_guard<std::mutex> lock(mutex_);
-    pending_.push_back(std::move(call));
+    pending_.emplace_back(std::move(call), std::move(cancel));
   }
   /// Executes the oldest queued call; false when none was pending.
   bool ProcessNext() {
@@ -155,11 +156,24 @@ class ServiceBinding final {
       if (pending_.empty()) {
         return false;
       }
-      call = std::move(pending_.front());
+      call = std::move(pending_.front().first);
       pending_.pop_front();
     }
     call();
     return true;
+  }
+  /// Fails every queued call (StopOfferService / skeleton destruction).
+  void CancelPending() {
+    std::deque<std::pair<std::function<void()>, std::function<void()>>> drained;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      drained.swap(pending_);
+    }
+    for (auto& c : drained) {
+      if (c.second) {
+        c.second();
+      }
+    }
   }
 
   bool IsOffered() const {
@@ -220,7 +234,7 @@ class ServiceBinding final {
   mutable std::mutex mutex_;
   bool offered_{false};
   bool poll_{false};
-  std::deque<std::function<void()>> pending_;
+  std::deque<std::pair<std::function<void()>, std::function<void()>>> pending_;
   std::size_t next_token_{0U};
   std::map<ElementId, std::map<std::size_t, Sink>> sinks_;
   std::map<ElementId, std::shared_ptr<void>> handlers_;

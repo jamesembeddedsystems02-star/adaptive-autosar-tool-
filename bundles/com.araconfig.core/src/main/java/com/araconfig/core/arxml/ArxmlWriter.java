@@ -28,7 +28,6 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
@@ -70,9 +69,16 @@ public final class ArxmlWriter {
         }
     }
 
+    /**
+     * Saves the project. The ARXML is fully serialised in memory first and then
+     * written atomically: if serialisation or the write fails, an existing
+     * {@code file} is left byte-identical.
+     */
     public static void write(Project project, Path file) {
-        try (OutputStream os = Files.newOutputStream(file)) {
-            write(project, os);
+        java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+        write(project, buf);
+        try {
+            com.araconfig.core.io.SafeFiles.atomicWrite(file, buf.toByteArray());
         } catch (java.io.IOException e) {
             throw new ArxmlException("Cannot write " + file + ": " + e.getMessage(), e);
         }
@@ -80,7 +86,13 @@ public final class ArxmlWriter {
 
     public static void write(Project project, OutputStream os) {
         ArxmlWriter w = new ArxmlWriter(project);
-        w.build();
+        try {
+            w.build();
+        } catch (ArxmlException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new ArxmlException("Cannot serialise model: " + e, e);
+        }
         try {
             Transformer t = TransformerFactory.newInstance().newTransformer();
             t.setOutputProperty(OutputKeys.INDENT, "yes");

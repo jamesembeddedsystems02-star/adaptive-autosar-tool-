@@ -341,7 +341,7 @@ public final class CppGenerator {
                         .append(argTypes(in)).append(">::Handler>(\n            [this](").append(lambdaParams)
                         .append(") {\n              if (binding_->PollMode()) {\n")
                         .append("                binding_->Enqueue([this").append(captures).append("]() { this->")
-                        .append(m.name).append('(').append(names(in)).append("); });\n              } else {\n")
+                        .append(m.name).append('(').append(names(in)).append("); }, nullptr);\n              } else {\n")
                         .append("                this->").append(m.name).append('(').append(names(in))
                         .append(");\n              }\n            }));\n");
             } else {
@@ -358,7 +358,9 @@ public final class CppGenerator {
                         .append("> future = promise->get_future();\n")
                         .append("              binding_->Enqueue([this, promise").append(captures)
                         .append("]() { promise->SetResult(this->").append(m.name).append('(').append(names(in))
-                        .append(").GetResult()); });\n              return future;\n            }));\n");
+                        .append(").GetResult()); },\n                  [promise]() { promise->SetError(")
+                        .append("ara::com::MakeErrorCode(ara::com::ComErrc::kServiceNotAvailable)); });\n")
+                        .append("              return future;\n            }));\n");
             }
         }
         sb.append("  }\n\n");
@@ -383,7 +385,9 @@ public final class CppGenerator {
                     .append("ara::com::MakeErrorCode(ara::com::ComErrc::kFieldValueIsNotValid));\n    }\n");
         }
         sb.append("    return ara::com::runtime::Registry::Instance().Offer(binding_);\n  }\n\n");
-        sb.append("  void StopOfferService() { ara::com::runtime::Registry::Instance().StopOffer(binding_); }\n\n");
+        sb.append("  /// Stops the offer; method calls still queued in kPoll mode fail with kServiceNotAvailable.\n")
+                .append("  void StopOfferService() {\n    ara::com::runtime::Registry::Instance().StopOffer(binding_);\n")
+                .append("    binding_->CancelPending();\n  }\n\n");
         sb.append("  /// kPoll mode: executes the oldest pending method call. The future holds false when\n")
                 .append("  /// no call was pending.\n")
                 .append("  ara::core::Future<bool> ProcessNextMethodCall() {\n")
@@ -757,6 +761,16 @@ public final class CppGenerator {
                     .append("  EXPECT_TRUE(poller.ProcessNextMethodCall().GetResult().Value());\n")
                     .append("  EXPECT_EQ(poller.calls, 1U);\n  EXPECT_TRUE(f.GetResult().HasValue());\n")
                     .append("  EXPECT_FALSE(poller.ProcessNextMethodCall().GetResult().Value());\n}\n\n");
+            sb.append("TEST_F(").append(fx).append(", PollModePendingCallFailsOnStopOffer) {\n  ").append(impl)
+                    .append(" poller{ara::com::InstanceIdentifier{5U}, ara::com::MethodCallProcessingMode::kPoll};\n")
+                    .append("  PrepareFields(poller);\n  ASSERT_TRUE(poller.OfferService().HasValue());\n")
+                    .append("  auto h = ").append(proxyCls).append("::FindService(ara::com::InstanceIdentifier(5U));\n")
+                    .append("  ASSERT_EQ(h.Value().size(), 1U);\n  ").append(proxyCls)
+                    .append(" client(h.Value().front());\n").append(args).append("  auto f = client.").append(m.name)
+                    .append('(').append(String.join(", ", argNames)).append(");\n")
+                    .append("  poller.StopOfferService();\n  const auto r = f.GetResult();\n  ASSERT_FALSE(r.HasValue());\n")
+                    .append("  EXPECT_EQ(r.Error(), ara::com::MakeErrorCode(ara::com::ComErrc::kServiceNotAvailable));\n")
+                    .append("  EXPECT_EQ(poller.calls, 0U);\n}\n\n");
         }
         sb.append("}  // namespace\n");
         out.put("test/" + si.name + "_test.cpp", sb.toString());

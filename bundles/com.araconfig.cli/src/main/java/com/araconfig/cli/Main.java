@@ -19,7 +19,6 @@ import com.araconfig.core.validation.Validator;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -73,12 +72,12 @@ public final class Main {
             err.println("error: " + e.getMessage());
             return USAGE;
         }
-        Opts o = Opts.parse(args);
-        if (o == null) {
-            err.println("error: invalid options (see --help)");
-            return USAGE;
-        }
         try {
+            Opts o = Opts.parse(args);
+            if (o == null) {
+                err.println("error: invalid options (see --help)");
+                return USAGE;
+            }
             switch (command) {
                 case "new":
                     return cmdNew(o);
@@ -97,12 +96,26 @@ public final class Main {
                 default:
                     return cmdExport(o);
             }
-        } catch (ArxmlException | IOException e) {
+        } catch (ArxmlException | IOException | java.io.UncheckedIOException e) {
             err.println("error: " + e.getMessage());
             return IO_ERROR;
+        } catch (java.nio.file.InvalidPathException e) {
+            err.println("error: invalid path: " + e.getMessage());
+            return USAGE;
         } catch (IllegalArgumentException e) {
             err.println("error: " + e.getMessage());
             return USAGE;
+        } catch (RuntimeException e) {
+            err.println("error: internal error: " + e);
+            return IO_ERROR;
+        }
+    }
+
+    /** Refuses to let an output overwrite an input or another output (aliases and links included). */
+    private static void guard(String what, Path output, List<Path> inputs) {
+        if (output != null && com.araconfig.core.io.SafeFiles.collides(output, inputs)) {
+            throw new IllegalArgumentException(what + " '" + output + "' is the same file as a project input or "
+                    + "another output; choose a different path");
         }
     }
 
@@ -155,8 +168,9 @@ public final class Main {
                 + "  list-generators                         generators and their arguments\n"
                 + "  validate [--report r.html] [--fix -o OUT.arxml]\n"
                 + "                                          run all rules (always the whole project)\n"
-                + "  generate -o DIR [-m G1,G2] [-x G] [--scope S]... [--generator-arg G:key=value]...\n"
-                + "                                          validate, then generate (refused on errors)\n"
+                + "  generate -o DIR [-m G1,G2] [-x G] [--scope S]... [--generator-arg G:key=value]... [--remove-stale]\n"
+                + "                                          validate, then generate (refused on errors); output is\n"
+                + "                                          written as one transaction and rolled back on failure\n"
                 + "  export -o OUT.arxml [--release R20-11|R21-11|R22-11|R23-11|R24-11]\n"
                 + "                                          merge the project into one file / retarget release\n\n"
                 + "exit codes: 0 ok, 1 validation errors, 2 usage, 3 I/O or ARXML error");
@@ -222,6 +236,11 @@ public final class Main {
     }
 
     private int cmdValidate(Opts o) throws IOException {
+        List<Path> inputs = ArxmlReader.importFiles(o.inputs.toArray(new Path[0])).files();
+        guard("--report", o.report, inputs);
+        if (o.report != null && o.fix && o.output != null) {
+            guard("--report", o.report, List.of(o.output));
+        }
         Project p = load(o);
         List<Diagnostic> diags = Validator.validate(p);
         if (o.fix) {
@@ -246,7 +265,8 @@ public final class Main {
             out.println("applied " + applied + " solving action(s), wrote " + o.output);
         }
         if (o.report != null) {
-            Files.writeString(o.report, HtmlReport.render(p, diags), StandardCharsets.UTF_8);
+            com.araconfig.core.io.SafeFiles.atomicWrite(o.report,
+                    HtmlReport.render(p, diags).getBytes(StandardCharsets.UTF_8));
             out.println("report " + o.report);
         }
         return printDiagnostics(diags);
@@ -257,14 +277,25 @@ public final class Main {
             err.println("error: generate needs -o OUTDIR");
             return USAGE;
         }
-        Generators.Options options = new Generators.Options(o.generators, o.excluded, o.scopes, o.genArgs);
+        Generators.Options options = new Generators.Options(o.generators, o.excluded, o.scopes, o.genArgs,
+                o.removeStale);
         Generators.select(options);
+        for (Path in : ArxmlReader.importFiles(o.inputs.toArray(new Path[0])).files()) {
+            if (com.araconfig.core.io.SafeFiles.identity(in).startsWith(com.araconfig.core.io.SafeFiles.identity(o.output))) {
+                throw new IllegalArgumentException("project file " + in + " is inside the output directory; "
+                        + "generate into a separate directory");
+            }
+        }
         Project p = load(o);
         try {
             Generators.Result r = Generators.generate(p, o.output, options);
             for (Generators.GeneratorResult g : r.generators()) {
                 out.println(String.format("  %-18s %3d file(s)%s", g.id(), g.files().size(),
                         g.skipped().isEmpty() ? "" : ", kept " + g.skipped().size() + " user file(s)"));
+            }
+            for (String st : r.stale()) {
+                err.println((r.staleRemoved().contains(st) ? "removed stale file: " : "warning: stale file (no longer "
+                        + "generated" + (o.removeStale ? ", modified - kept" : "; use --remove-stale") + "): ") + st);
             }
             out.println("generated " + r.written().size() + " file(s) into " + o.output + " for "
                     + r.processes().size() + " process(es); report " + o.output.resolve("generation_report.html"));
@@ -306,6 +337,7 @@ public final class Main {
         String sample;
         String release;
         boolean fix;
+        boolean removeStale;
 
         private static List<String> csv(String s) {
             List<String> l = new ArrayList<>();
@@ -379,6 +411,9 @@ public final class Main {
                     }
                     case "--fix":
                         o.fix = true;
+                        break;
+                    case "--remove-stale":
+                        o.removeStale = true;
                         break;
                     default:
                         if (a.startsWith("-")) {

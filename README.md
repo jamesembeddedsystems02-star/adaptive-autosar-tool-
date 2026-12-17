@@ -107,7 +107,10 @@ Exit codes: `0` ok, `1` validation errors, `2` usage, `3` I/O or ARXML error.
 | `vsomeip` | `vsomeip/<machine>.json` (vsomeip 3) |
 
 Every run also writes `generation_log.json` (tool version, scope, generators,
-SHA-256 per file) and `generation_report.html`.
+SHA-256 per file) and `generation_report.html`. Generation is one transaction:
+if anything fails, the output directory is restored. Files that are no longer
+generated are reported as stale; `--remove-stale` deletes them if they're
+unmodified. Writes through symbolic links are refused.
 
 The JSON schemas are AraConfig's own. They aren't MICROSAR's Forge/runtime
 formats.
@@ -141,7 +144,7 @@ Download `araconfig-<version>.jar` (needs Java 17+), the C++ runtime headers and
 
 ## Status
 
-0.2.0 contains the headless tool chain: model, ARXML, 77 validation rules, 9 generators and the CLI. It is covered by 43 Java tests and 33 generated C++ tests, which also run clean under AddressSanitizer, UBSan and ThreadSanitizer.
+0.2.0 contains the headless tool chain: model, ARXML, 77 validation rules, 9 generators and the CLI. It is covered by 57 Java tests and 34 generated C++ tests, which also run clean under AddressSanitizer, UBSan and ThreadSanitizer.
 
 Next:
 

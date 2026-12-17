@@ -20,6 +20,11 @@ and what your project still has to produce.
 | ARXML element types that aren't supported are reported, not silently dropped | `ArxmlTest.unsupportedElementsAreReportedNotSilentlyDropped` |
 | The runtime and the generated tests run clean under AddressSanitizer, UBSan and ThreadSanitizer | release checklist |
 | A per-run generation report (generators, arguments, scope, files) | `generation_report.html` |
+| Atomic save, transactional generation with rollback, stale-file detection | `RobustnessTest` |
+| Bounded, cancellable import; malformed input is rejected with a controlled error | `RobustnessTest` |
+| References resolved by qualified path; ambiguity and wrong DEST rejected | `RobustnessTest` |
+| CLI errors are controlled (invalid paths, output/input collisions) | `CliTest` |
+| Java tests also run on Windows | CI job `windows` |
 
 ## What your project still has to do
 
@@ -63,4 +68,6 @@ and what your project still has to produce.
 - Enumerations are exported as `TYPE_REFERENCE` data types, with their
   enumerators stored in an SDG.
 - The ARXML layout hasn't yet been checked against the AUTOSAR XSD or by an
-  import into DaVinci.
+  import into DaVinci (#3; needs the licensed schemas).
+- Symbolic-link checks are check-then-write. A concurrent process swapping a
+  directory for a link between the check and the write isn't prevented.

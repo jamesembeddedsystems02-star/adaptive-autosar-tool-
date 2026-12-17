@@ -9,5 +9,6 @@ Automatic-Module-Name: com.araconfig.core
 Export-Package: com.araconfig.core,
  com.araconfig.core.arxml,
  com.araconfig.core.gen,
+ com.araconfig.core.io,
  com.araconfig.core.model,
  com.araconfig.core.validation
