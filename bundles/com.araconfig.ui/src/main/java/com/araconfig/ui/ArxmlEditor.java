@@ -225,14 +225,15 @@ public class ArxmlEditor extends EditorPart {
                 return;
             }
             ModelNode n = (ModelNode) sel;
-            if (n.kind() != ModelNode.Kind.OBJECT) {
+            boolean preserved = n.itemType() == com.araconfig.core.model.Model.ForeignElement.class;
+            if (n.kind() != ModelNode.Kind.OBJECT && !preserved) {
                 m.add(new Action("Add " + n.itemType().getSimpleName()) {
                     @Override
                     public void run() {
                         add(n);
                     }
                 });
-            } else {
+            } else if (n.kind() == ModelNode.Kind.OBJECT) {
                 m.add(new Action("Delete " + ModelNode.objectLabel(n.value())) {
                     @Override
                     public void run() {

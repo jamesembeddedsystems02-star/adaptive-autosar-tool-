@@ -25,6 +25,10 @@ and what your project still has to produce.
 | References resolved by qualified path; ambiguity and wrong DEST rejected | `RobustnessTest` |
 | CLI errors are controlled (invalid paths, output/input collisions) | `CliTest` |
 | Java tests also run on Windows | CI job `windows` |
+| XSD validation mechanism: file/line findings, cardinality errors, unsupported and mismatched releases, missing schemas | `SchemaTest`, with a synthetic schema in the AUTOSAR namespace |
+| Release migration refuses lossy exports and schema-invalid output | `SchemaTest`, `Migration` |
+| Elements that aren't modelled are preserved byte-identically; their references follow moved elements | `PreserveTest` |
+| The runtime declares itself loopback-only (no network, SD, E2E or secure channel); generated tests assert it | `BindingIsInProcessLoopbackOnly` |
 | GUI smoke test in a running Eclipse workbench: open, edit, save, reopen, validate via F8, apply fixes | `UiSmokeTest` (CI job `tycho`, xvfb) |
 | The packaged desktop application starts and can open, edit, save, reopen and validate a project | `SmokeStartup` run by CI on the Linux product |
 
@@ -47,24 +51,33 @@ and what your project still has to produce.
    fields and methods are required by the ara::com API and need a
    project-level deviation.
 4. **ARXML schema validation** against the AUTOSAR XSD for your release
-   (`AUTOSAR_00051.xsd` for R22-11). The schemas are distributed by AUTOSAR
-   to its partners and are not bundled here.
+   (`AUTOSAR_00051.xsd` for R22-11). AraConfig validates against your own
+   licensed schemas with `validate --schema-dir DIR` or
+   `ARACONFIG_SCHEMA_DIR`. The schemas are distributed by AUTOSAR and are not
+   bundled here. Run it once on your exported files and keep the result as
+   evidence.
 5. **Target binding.** The bundled `runtime/` is an in-process loopback
    implementation of the ara::com API for host unit tests and simulation.
    On the ECU, build the same application code against your platform's
    ara::com (for example MICROSAR Adaptive) with its SOME/IP and E2E
    implementation.
 
-## Known limitations of 0.2.0
+## Known limitations of 0.4.0
 
 - The desktop application is smoke-tested on Linux only. The Windows build is
   produced but not launched in CI.
 - The desktop application doesn't bundle a Java runtime; Java 17+ must be
   installed.
-- Log and Trace, Persistency, PHM, Crypto and IAM settings are stored as
-  AUTOSAR SDGs on the `PlatformModules` package rather than as native
-  AUTOSAR elements. They survive a round trip through other tools, but
-  those tools won't interpret them.
+- Log and Trace, Persistency, PHM, Crypto and IAM settings that AraConfig
+  edits are stored as AUTOSAR SDGs on the `PlatformModules` package rather
+  than as native AUTOSAR elements (#4). Native platform-module elements read
+  from other tools are preserved unchanged, but AraConfig can't edit them.
+- The AraConfig test suite validates with a synthetic schema. The output
+  hasn't yet been validated against the official AUTOSAR XSDs, because those
+  are licensed; run `validate --schema-dir` with your copies.
+- Only the in-process loopback binding exists (#6). There is no SOME/IP
+  binding; the generated `vsomeip/*.json` is configuration for your
+  platform's binding.
 - Diagnostics (ara::diag) and Update and Configuration Management are not
   modelled yet.
 - E2E profiles are configuration only. The loopback runtime doesn't serialize

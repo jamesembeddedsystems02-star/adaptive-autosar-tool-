@@ -602,6 +602,12 @@ public final class CppGenerator {
                 .append("  std::unique_ptr<").append(impl).append("> skeleton_;\n  std::unique_ptr<").append(q)
                 .append("proxy::").append(si.name).append("Proxy> proxy_;\n};\n\n");
 
+        sb.append("TEST_F(").append(fx).append(", BindingIsInProcessLoopbackOnly) {\n")
+                .append("  // These tests exercise the ara::com API over the in-process loopback binding.\n")
+                .append("  // They say nothing about SOME/IP on the network (see issue #6).\n")
+                .append("  const auto& b = ara::com::runtime::ActiveBinding();\n")
+                .append("  EXPECT_STREQ(b.name, \"loopback\");\n  EXPECT_FALSE(b.network);\n")
+                .append("  EXPECT_FALSE(b.service_discovery);\n  EXPECT_FALSE(b.e2e);\n  EXPECT_FALSE(b.secure_channel);\n}\n\n");
         sb.append("TEST_F(").append(fx).append(", FindServiceReturnsOfferedInstance) {\n")
                 .append("  EXPECT_EQ(proxy_->GetHandle().GetInstanceId().Value(), kInstance);\n}\n\n");
         sb.append("TEST_F(").append(fx).append(", FindServiceUnknownInstanceIsEmpty) {\n  auto h = ").append(q)
@@ -807,7 +813,7 @@ public final class CppGenerator {
         StringBuilder sb = new StringBuilder();
         sb.append("// Application template for process ").append(pr.name).append(" (executable ")
                 .append(pr.executableRef).append(").\n// Generated once by AraConfig; this file is yours to edit.\n\n");
-        sb.append("#include <atomic>\n#include <chrono>\n#include <csignal>\n#include <cstdlib>\n#include <thread>\n\n");
+        sb.append("#include <atomic>\n#include <chrono>\n#include <csignal>\n#include <cstdlib>\n#include <iostream>\n#include <thread>\n\n");
         sb.append("#include \"araconfig/instances/").append(pr.name).append(".h\"\n");
         List<ServiceInstance> mine = new ArrayList<>();
         p.instances.stream().filter(si -> si.processRef.equals(pr.name)).forEach(mine::add);
@@ -853,7 +859,26 @@ public final class CppGenerator {
             }
             sb.append("};\n\n");
         }
-        sb.append("}  // namespace\n\nint main() {\n  static_cast<void>(std::signal(SIGTERM, &OnSignal));\n")
+        boolean remote = mine.stream().anyMatch(si -> p.instances.stream().anyMatch(o -> o != si
+                && o.deploymentRef.equals(si.deploymentRef) && o.kind != si.kind
+                && !p.instanceMachine(o).map(m -> m.name).orElse("").equals(pr.machineRef)));
+        boolean protectedCom = mine.stream().anyMatch(si -> si.e2eProfile != com.araconfig.core.model.Model.E2EProfile.NONE
+                || si.secureChannel != com.araconfig.core.model.Model.SecureChannel.NONE);
+        sb.append("}  // namespace\n\nint main() {\n")
+                .append("  const auto& binding = ara::com::runtime::ActiveBinding();\n");
+        if (remote) {
+            sb.append("  if (!binding.network) {\n    std::cerr << binding.name << \" binding: peers of this process run on \"\n")
+                    .append("                 \"other machines and are unreachable without a network binding\\n\";\n  }\n");
+        }
+        if (protectedCom) {
+            sb.append("  if (!binding.e2e || !binding.secure_channel) {\n")
+                    .append("    std::cerr << binding.name << \" binding: configured E2E/secure-channel protection is \"\n")
+                    .append("                 \"NOT applied\\n\";\n  }\n");
+        }
+        if (!remote && !protectedCom) {
+            sb.append("  static_cast<void>(binding);\n");
+        }
+        sb.append("  static_cast<void>(std::signal(SIGTERM, &OnSignal));\n")
                 .append("  static_cast<void>(std::signal(SIGINT, &OnSignal));\n  araconfig::instances::")
                 .append(pr.name).append("::Register();\n\n");
         for (ServiceInstance si : mine) {
@@ -901,6 +926,13 @@ public final class CppGenerator {
                 .append("project(").append(p.name).append("_gen CXX)\n\n")
                 .append("set(CMAKE_CXX_STANDARD 14)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\nset(CMAKE_CXX_EXTENSIONS OFF)\n\n")
                 .append("set(ARACONFIG_RUNTIME_DIR \"${CMAKE_CURRENT_SOURCE_DIR}/../runtime\" CACHE PATH \"AraConfig ara::com runtime\")\n")
+                .append("set(ARACONFIG_BINDING \"loopback\" CACHE STRING \"ara::com network binding\")\n")
+                .append("set_property(CACHE ARACONFIG_BINDING PROPERTY STRINGS loopback)\n")
+                .append("if(NOT ARACONFIG_BINDING STREQUAL \"loopback\")\n")
+                .append("  message(FATAL_ERROR \"ARACONFIG_BINDING=${ARACONFIG_BINDING} is not available. Only the in-process \"\n")
+                .append("    \"'loopback' binding exists (host tests and simulation, not SOME/IP). The generated vsomeip/*.json \"\n")
+                .append("    \"files are configuration for a vsomeip-based binding of your platform.\")\nendif()\n")
+                .append("message(STATUS \"AraConfig: ara::com binding = ${ARACONFIG_BINDING} (in-process only, no SOME/IP)\")\n")
                 .append("option(ARACONFIG_BUILD_TESTS \"Build generated unit tests\" ON)\n")
                 .append("option(ARACONFIG_COVERAGE \"Instrument for coverage\" OFF)\n\n")
                 .append("find_package(Threads REQUIRED)\n\n")

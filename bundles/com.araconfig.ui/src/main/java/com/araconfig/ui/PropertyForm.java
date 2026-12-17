@@ -43,8 +43,22 @@ final class PropertyForm {
         Label title = new Label(parent, SWT.NONE);
         title.setText(obj.getClass().getSimpleName() + ": " + ModelNode.objectLabel(obj));
         title.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+        if (obj instanceof com.araconfig.core.model.Model.ForeignElement) {
+            com.araconfig.core.model.Model.ForeignElement fe = (com.araconfig.core.model.Model.ForeignElement) obj;
+            readOnly(parent, "tag", fe.tag, false);
+            readOnly(parent, "package", fe.packagePath, false);
+            readOnly(parent, "xml", fe.xml, true);
+            Label note = new Label(parent, SWT.WRAP);
+            note.setText("Not modelled by AraConfig: kept unchanged and written back on save. "
+                    + "References to elements AraConfig moves are updated automatically.");
+            note.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+            return;
+        }
         for (Field f : obj.getClass().getFields()) {
             if (Modifier.isStatic(f.getModifiers())) {
+                continue;
+            }
+            if (Modifier.isFinal(f.getModifiers()) && !List.class.isAssignableFrom(f.getType())) {
                 continue;
             }
             Class<?> t = f.getType();
@@ -74,6 +88,20 @@ final class PropertyForm {
                 throw new IllegalStateException(e);
             }
         }
+    }
+
+    private static void readOnly(Composite parent, String label, String value, boolean multi) {
+        Label l = new Label(parent, SWT.NONE);
+        l.setText(label);
+        l.setLayoutData(new GridData(SWT.BEGINNING, multi ? SWT.BEGINNING : SWT.CENTER, false, false));
+        Text t = new Text(parent, SWT.BORDER | SWT.READ_ONLY | (multi ? SWT.MULTI | SWT.WRAP | SWT.V_SCROLL : 0));
+        t.setText(value);
+        GridData gd = new GridData(SWT.FILL, multi ? SWT.FILL : SWT.CENTER, true, multi);
+        if (multi) {
+            gd.heightHint = 240;
+            gd.widthHint = 500;
+        }
+        t.setLayoutData(gd);
     }
 
     private static GridData fill() {

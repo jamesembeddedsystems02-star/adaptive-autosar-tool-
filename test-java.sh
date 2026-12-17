@@ -13,4 +13,4 @@ javac --release 17 -Xlint:all -Werror -cp "build/classes${SEP}${JUNIT_CP}" -d bu
 java -cp "build/classes${SEP}build/test-classes${SEP}${JUNIT_CP}" org.junit.runner.JUnitCore \
   com.araconfig.core.tests.ValidatorTest com.araconfig.core.tests.ArxmlTest \
   com.araconfig.core.tests.GeneratorTest com.araconfig.core.tests.ScopeAndGeneratorTest \
-  com.araconfig.core.tests.RobustnessTest com.araconfig.cli.tests.CliTest
+  com.araconfig.core.tests.RobustnessTest com.araconfig.core.tests.SchemaTest com.araconfig.core.tests.PreserveTest com.araconfig.cli.tests.CliTest

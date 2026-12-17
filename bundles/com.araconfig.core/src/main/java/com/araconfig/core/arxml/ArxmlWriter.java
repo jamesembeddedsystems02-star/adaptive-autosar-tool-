@@ -56,6 +56,8 @@ public final class ArxmlWriter {
     private final Project p;
     private final Document doc;
     private final String root;
+    /** Path every model object is written at, for rewriting references of preserved elements. */
+    private final java.util.Map<Object, String> written = new java.util.IdentityHashMap<>();
 
     private ArxmlWriter(Project project) {
         this.p = project;
@@ -82,6 +84,13 @@ public final class ArxmlWriter {
         } catch (java.io.IOException e) {
             throw new ArxmlException("Cannot write " + file + ": " + e.getMessage(), e);
         }
+    }
+
+    /** Serialises the project to ARXML bytes (nothing is written to disk). */
+    public static byte[] toBytes(Project project) {
+        java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+        write(project, buf);
+        return buf.toByteArray();
     }
 
     public static void write(Project project, OutputStream os) {
@@ -159,7 +168,8 @@ public final class ArxmlWriter {
         ar.setAttributeNS(XSI, "xsi:schemaLocation",
                 NS + " " + Project.RELEASE_SCHEMAS.getOrDefault(p.autosarRelease, "AUTOSAR_00051.xsd"));
         doc.appendChild(ar);
-        Element rootPkg = identifiable(el(ar, "AR-PACKAGES"), "AR-PACKAGE", p.packageRoot, null);
+        Element top = el(ar, "AR-PACKAGES");
+        Element rootPkg = identifiable(top, "AR-PACKAGE", p.packageRoot, null);
         Element rootAdmin = el(el(el(rootPkg, "ADMIN-DATA"), "SDGS"), "SDG");
         rootAdmin.setAttribute("GID", Sdg.GID_PREFIX + ".Project");
         Sdg.sd(doc, rootAdmin, "name", p.name);
@@ -176,6 +186,109 @@ public final class ArxmlWriter {
         deployments(pkg(pkgs, "Deployments"));
         instances(pkg(pkgs, "ServiceInstances"));
         platform(pkgs);
+        foreign(top);
+    }
+
+    // ------------------------------------------------------------------ preserved elements
+    /** Writes preserved (not modelled) elements back under their package paths. */
+    private void foreign(Element top) {
+        if (p.foreign.isEmpty()) {
+            return;
+        }
+        java.util.Map<String, String> remap = new java.util.HashMap<>();
+        for (java.util.Map.Entry<Object, String> e : p.importedPaths.entrySet()) {
+            String now = written.get(e.getKey());
+            if (now != null && !now.equals(e.getValue())) {
+                remap.put(e.getValue(), now);
+            }
+        }
+        for (Model.ForeignElement fe : p.foreign) {
+            Element els = elementsAt(top, fe.packagePath.isEmpty() ? "/Preserved" : fe.packagePath);
+            Element node = (Element) doc.importNode(parseFragment(fe.xml), true);
+            dropDefaultNamespaceAttributes(node);
+            rewriteReferences(node, remap);
+            els.appendChild(node);
+        }
+    }
+
+    private Element elementsAt(Element top, String path) {
+        Element packages = top;
+        String[] segs = path.substring(1).split("/");
+        Element pkgEl = null;
+        for (int i = 0; i < segs.length; i++) {
+            pkgEl = null;
+            for (Element c : Sdg.children(packages, "AR-PACKAGE")) {
+                if (segs[i].equals(childText(c, "SHORT-NAME"))) {
+                    pkgEl = c;
+                    break;
+                }
+            }
+            if (pkgEl == null) {
+                pkgEl = identifiable(packages, "AR-PACKAGE", segs[i], null);
+            }
+            if (i < segs.length - 1) {
+                List<Element> sub = Sdg.children(pkgEl, "AR-PACKAGES");
+                packages = sub.isEmpty() ? el(pkgEl, "AR-PACKAGES") : sub.get(0);
+            }
+        }
+        List<Element> els = Sdg.children(pkgEl, "ELEMENTS");
+        if (!els.isEmpty()) {
+            return els.get(0);
+        }
+        Element created = doc.createElementNS(NS, "ELEMENTS");
+        List<Element> sub = Sdg.children(pkgEl, "AR-PACKAGES");
+        if (sub.isEmpty()) {
+            pkgEl.appendChild(created);
+        } else {
+            pkgEl.insertBefore(created, sub.get(0));
+        }
+        return created;
+    }
+
+    private static String childText(Element e, String tag) {
+        List<Element> c = Sdg.children(e, tag);
+        return c.isEmpty() ? null : c.get(0).getTextContent().trim();
+    }
+
+    private static Element parseFragment(String xml) {
+        try {
+            DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+            f.setNamespaceAware(true);
+            f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            f.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            return f.newDocumentBuilder().parse(new org.xml.sax.InputSource(new java.io.StringReader(xml)))
+                    .getDocumentElement();
+        } catch (ParserConfigurationException | org.xml.sax.SAXException | java.io.IOException e) {
+            throw new ArxmlException("Preserved element is not well-formed XML: " + e.getMessage(), e);
+        }
+    }
+
+    private static void dropDefaultNamespaceAttributes(Element e) {
+        if (NS.equals(e.getAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns"))) {
+            e.removeAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns");
+        }
+        for (org.w3c.dom.Node n = e.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element) {
+                dropDefaultNamespaceAttributes((Element) n);
+            }
+        }
+    }
+
+    /** Leaf elements whose text is a path of a moved model element get the new path. */
+    private static void rewriteReferences(Element e, java.util.Map<String, String> remap) {
+        boolean leaf = true;
+        for (org.w3c.dom.Node n = e.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element) {
+                leaf = false;
+                rewriteReferences((Element) n, remap);
+            }
+        }
+        if (leaf) {
+            String now = remap.get(e.getTextContent().trim());
+            if (now != null) {
+                e.setTextContent(now);
+            }
+        }
     }
 
     private void stdTypes(Element els) {
@@ -203,6 +316,7 @@ public final class ArxmlWriter {
     private void dataTypes(Element els) {
         for (DataType t : p.dataTypes) {
             Element e = identifiable(els, "STD-CPP-IMPLEMENTATION-DATA-TYPE", t.name, t.desc);
+            written.put(t, root + "/DataTypes/" + t.name);
             String cat;
             switch (t.category) {
                 case STRUCT:
@@ -250,6 +364,11 @@ public final class ArxmlWriter {
     private void interfaces(Element els) {
         for (ServiceInterface si : p.serviceInterfaces) {
             Element e = identifiable(els, "SERVICE-INTERFACE", si.name, si.desc);
+            String ip = root + "/ServiceInterfaces/" + si.name;
+            written.put(si, ip);
+            si.events.forEach(x -> written.put(x, ip + "/" + x.name));
+            si.fields.forEach(x -> written.put(x, ip + "/" + x.name));
+            si.methods.forEach(x -> written.put(x, ip + "/" + x.name));
             admin(e, "ServiceInterface", si, "namespace", "majorVersion", "minorVersion");
             text(e, "MAJOR-VERSION", si.majorVersion);
             text(e, "MINOR-VERSION", si.minorVersion);
@@ -292,6 +411,8 @@ public final class ArxmlWriter {
     private void components(Element els) {
         for (SwComponent c : p.components) {
             Element e = identifiable(els, "ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE", c.name, c.desc);
+            written.put(c, root + "/Components/" + c.name);
+            c.ports.forEach(x -> written.put(x, root + "/Components/" + c.name + "/" + x.name));
             admin(e, "SwComponent", c);
             if (!c.ports.isEmpty()) {
                 Element ports = el(e, "PORTS");
@@ -308,6 +429,7 @@ public final class ArxmlWriter {
     private void executables(Element els) {
         for (Executable x : p.executables) {
             Element e = identifiable(els, "EXECUTABLE", x.name, x.desc);
+            written.put(x, root + "/Executables/" + x.name);
             admin(e, "Executable", x, "rootComponentRef");
             Element rc = identifiable(e, "ROOT-SW-COMPONENT-PROTOTYPE", x.rootComponentRef, null);
             ref(rc, "APPLICATION-TYPE-TREF", "ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE",
@@ -373,6 +495,7 @@ public final class ArxmlWriter {
                 }
             }
             Element e = identifiable(mach, "MACHINE", m.name, m.desc);
+            written.put(m, root + "/Machines/" + m.name);
             admin(e, "Machine", m);
             if (!m.functionGroups.isEmpty()) {
                 Element fgs = el(e, "FUNCTION-GROUPS");
@@ -413,6 +536,7 @@ public final class ArxmlWriter {
             text(sc, "TERMINATION-BEHAVIOR", "PROCESS-IS-SELF-TERMINATING");
 
             Element e = identifiable(procEls, "PROCESS", pr.name, pr.desc);
+            written.put(pr, root + "/Processes/" + pr.name);
             admin(e, "Process", pr, "executableRef", "machineRef", "stateDependencies", "environment",
                     "arguments", "schedulingPolicy", "priority");
             ref(e, "EXECUTABLE-REF", "EXECUTABLE", root + "/Executables/" + pr.executableRef);
@@ -447,6 +571,7 @@ public final class ArxmlWriter {
             String ifPath = root + "/ServiceInterfaces/" + d.interfaceRef;
             String dPath = root + "/Deployments/" + d.name;
             Element e = identifiable(els, "SOMEIP-SERVICE-INTERFACE-DEPLOYMENT", d.name, d.desc);
+            written.put(d, dPath);
             if (!d.events.isEmpty()) {
                 Element evs = el(e, "EVENT-DEPLOYMENTS");
                 for (EventDeployment ed : d.events) {
@@ -519,6 +644,7 @@ public final class ArxmlWriter {
             boolean prov = si.kind == PortKind.PROVIDED;
             Element e = identifiable(els, prov ? "PROVIDED-SOMEIP-SERVICE-INSTANCE"
                     : "REQUIRED-SOMEIP-SERVICE-INSTANCE", si.name, si.desc);
+            written.put(si, root + "/ServiceInstances/" + si.name);
             admin(e, "ServiceInstance", si, standard.toArray(new String[0]));
             ref(e, prov ? "SERVICE-INTERFACE-DEPLOYMENT-REF" : "SERVICE-INTERFACE-DEPLOYMENT-REF",
                     "SOMEIP-SERVICE-INTERFACE-DEPLOYMENT", root + "/Deployments/" + si.deploymentRef);

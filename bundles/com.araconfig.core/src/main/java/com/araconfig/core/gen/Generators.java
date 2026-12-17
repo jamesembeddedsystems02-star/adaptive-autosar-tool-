@@ -252,6 +252,7 @@ public final class Generators {
         log.put("generatedAt", Instant.now().toString());
         log.put("scopes", o.scopes().isEmpty() ? List.of(Scope.ALL) : new ArrayList<Object>(o.scopes()));
         log.put("processes", new ArrayList<Object>(processes));
+        log.put("runtimeBinding", "loopback (in-process; not SOME/IP; E2E and secure channels not applied)");
         List<Object> gens = new ArrayList<>();
         for (GeneratorResult r : results) {
             Map<String, Object> gm = Json.obj();

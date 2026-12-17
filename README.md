@@ -47,6 +47,17 @@ doesn't matter, and several files merge into one project. Data the AUTOSAR
 schema has no element for (ASIL, trust boundary, platform modules) is stored
 in `ADMIN-DATA/SDGS`, which conforming tools preserve.
 
+ARXML elements AraConfig doesn't model are kept verbatim and written back on
+export, so a DaVinci project survives a round trip. References inside them to
+moved elements are updated.
+
+**Schema validation:** with your licensed AUTOSAR schemas in a folder, run
+`validate -p PROJECT --schema-dir DIR` (or set `ARACONFIG_SCHEMA_DIR`) to
+check every file against the official XSD of its release, with file:line
+findings. `export --release R23-11 --schema-dir DIR` migrates a project; it
+refuses to write output that would lose data or fail the schema check.
+AraConfig doesn't ship AUTOSAR schemas.
+
 DaVinci's own project files and DML are proprietary and not published, so
 AraConfig doesn't read or write them.
 
@@ -162,7 +173,7 @@ Download `araconfig-<version>.jar` (needs Java 17+), the C++ runtime headers and
 
 ## Status
 
-0.3.0 adds the Eclipse desktop application (model editor, validation view with quick fixes, F8/Shift+F8, generate dialog) to the headless tool chain (model, ARXML, 77 validation rules, 9 generators, CLI). It is covered by 57 Java tests and 34 generated C++ tests, which also run clean under AddressSanitizer, UBSan and ThreadSanitizer.
+0.4.0 adds XSD validation with your own schemas, verified release migration and preservation of elements that aren't modelled. Earlier releases added the Eclipse desktop application (model editor, validation view with quick fixes, F8/Shift+F8, generate dialog) to the headless tool chain (model, ARXML, 77 validation rules, 9 generators, CLI). It is covered by 67 Java tests and 36 generated C++ tests, which also run clean under AddressSanitizer, UBSan and ThreadSanitizer.
 
 Next:
 

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0 - 2026-12-18
+
+### Added
+- **AUTOSAR XSD validation with your own schemas (#3).** `validate --schema-dir DIR`, or the environment variable `ARACONFIG_SCHEMA_DIR`, checks every project file against the official schema of the release it declares (`AUTOSAR_00049.xsd` … `AUTOSAR_00053.xsd`). Findings are printed as `file:line:column: error: message`, and cardinality and structure errors are reported as the schema defines them. AraConfig does not ship the schemas.
+- **Release handling:**
+  - the reader takes the project's release from `xsi:schemaLocation`
+  - unknown schemas are rejected
+  - merging files of different releases gives a warning
+  - a document checked against a release other than the one it declares is rejected
+- **Migration with a loss check:** `export --release Rxx-11` re-reads the result and refuses to write if anything would change. With a schema directory, it also refuses output that isn't valid against the target release's schema. The export file can't overwrite a project input.
+- In the desktop application, F8 adds XSD findings (rule `XSD`, with file:line) to the Validation view when `ARACONFIG_SCHEMA_DIR` is set.
+- **Preserved elements (#4).** ARXML package elements AraConfig doesn't model are now kept verbatim and written back on export under their original package path. Examples: a `PERSISTENCY-KEY-VALUE-DATABASE` from DaVinci, or vendor elements. References inside them to elements AraConfig imported are rewritten when AraConfig's package layout moves those elements, so they keep resolving. Round trips stay byte-identical. The desktop app shows them as "Preserved elements (read-only)", and `info` counts them.
+- **Binding capabilities (#6).**
+  - The runtime reports what its binding can do through `ara::com::runtime::ActiveBinding()`: name `loopback`, plus network, service discovery, serialization, E2E and secure channel, all `false`.
+  - The generated CMake has `ARACONFIG_BINDING`, and anything other than `loopback` stops the configure step with an explanation.
+  - A generated application warns at startup when its peers run on other machines, or when E2E or secure channels are configured but not applied.
+  - Each generated test suite asserts the loopback capabilities. `generation_log.json` records the binding.
+
+### Fixed
+- **Merging AraConfig files:** merging two AraConfig-written files failed as "ambiguous" because each carries its own built-in standard types (`/A/StdTypes/int64` and `/B/StdTypes/int64`). Built-in types no longer count as conflicts.
+
+### Verified
+- 67 Java tests.
+- The generated sample builds with `-Werror -fno-exceptions`, and its 36 generated tests pass.
+- clang-tidy reports no findings on the generated code and runtime.
+
 ## 0.3.0 - 2026-12-17
 
 ### Added

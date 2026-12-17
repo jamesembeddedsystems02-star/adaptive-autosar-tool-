@@ -352,6 +352,10 @@ public final class ArxmlReader {
             if (!HANDLED.contains(tag) || !isPackageElement(e.getValue())) {
                 continue;
             }
+            if ("STD-CPP-IMPLEMENTATION-DATA-TYPE".equals(tag) && (sdg(e.getValue(), "StdType") != null
+                    || Project.BUILTIN_TYPES.containsKey(typeName(name(e.getValue()))))) {
+                continue; // built-in types: every file may carry its own copy; they are not imported
+            }
             String key = tag + "|" + name(e.getValue());
             String other = seen.put(key, e.getKey());
             if (other != null && !other.equals(e.getKey())) {
@@ -509,6 +513,27 @@ public final class ArxmlReader {
         if (rootEl == null || !"AUTOSAR".equals(Sdg.local(rootEl))) {
             throw new ArxmlException("Not an ARXML file (root element must be AUTOSAR)");
         }
+        String loc = rootEl.getAttributeNS(XMLConstants.W3C_XML_SCHEMA_INSTANCE_NS_URI, "schemaLocation");
+        String declaredRelease = null;
+        if (loc != null && !loc.isBlank()) {
+            String[] tokens = loc.trim().split("\\s+");
+            String xsd = tokens[tokens.length - 1];
+            xsd = xsd.substring(Math.max(xsd.lastIndexOf('/'), xsd.lastIndexOf('\\')) + 1);
+            declaredRelease = SchemaValidator.releaseOfSchema(xsd);
+            if (declaredRelease == null) {
+                throw new ArxmlException("Unsupported AUTOSAR schema " + xsd + " (supported: "
+                        + String.join(", ", Project.RELEASE_SCHEMAS.keySet()) + ")");
+            }
+            if (!first && !declaredRelease.equals(p.autosarRelease)) {
+                warnings.add("Files of different AUTOSAR releases merged: " + p.autosarRelease + " and "
+                        + declaredRelease + "; the project keeps " + p.autosarRelease);
+            }
+        } else if (first) {
+            warnings.add("No xsi:schemaLocation; assuming AUTOSAR " + p.autosarRelease);
+        }
+        if (first && declaredRelease != null) {
+            p.autosarRelease = declaredRelease;
+        }
         if (first) {
             List<Element> pk = Sdg.children(child(rootEl, "AR-PACKAGES"), "AR-PACKAGE");
             if (!pk.isEmpty()) {
@@ -534,17 +559,77 @@ public final class ArxmlReader {
         platform(doc);
     }
 
+    /**
+     * Package elements AraConfig does not model are kept verbatim (whitespace-only
+     * text removed) with their package path and written back on export.
+     */
     private void unsupported(Document doc) {
         Map<String, Integer> counts = new java.util.TreeMap<>();
         for (Element els : all(doc, "ELEMENTS")) {
+            Node pkg = els.getParentNode();
+            String pkgPath = pkg instanceof Element ? pathOf.getOrDefault(pkg, "") : "";
             for (Node n = els.getFirstChild(); n != null; n = n.getNextSibling()) {
-                if (n instanceof Element && !HANDLED.contains(Sdg.local(n))) {
-                    counts.merge(Sdg.local(n), 1, Integer::sum);
+                if (!(n instanceof Element) || HANDLED.contains(Sdg.local(n))) {
+                    continue;
                 }
+                Element e = (Element) n;
+                counts.merge(Sdg.local(e), 1, Integer::sum);
+                String name = name(e);
+                Model.ForeignElement fe = new Model.ForeignElement(name, Sdg.local(e), pkgPath, serialize(e));
+                p.foreign.removeIf(x -> x.packagePath.equals(pkgPath) && x.name.equals(name) && x.tag.equals(fe.tag));
+                p.foreign.add(fe);
             }
         }
-        counts.forEach((tag, c) -> warnings.add(c + " " + tag + " element(s) not supported by AraConfig "
-                + "and not imported (they will be missing from exported ARXML)"));
+        counts.forEach((tag, c) -> warnings.add(c + " " + tag + " element(s) not modelled by AraConfig: preserved "
+                + "unchanged and written back on export (not editable or validated)"));
+    }
+
+    /** Element as XML text without declaration and without whitespace-only text nodes. */
+    static String serialize(Element e) {
+        Element copy = (Element) e.cloneNode(true);
+        stripWhitespace(copy);
+        try {
+            javax.xml.transform.Transformer t = javax.xml.transform.TransformerFactory.newInstance().newTransformer();
+            t.setOutputProperty(javax.xml.transform.OutputKeys.OMIT_XML_DECLARATION, "yes");
+            t.setOutputProperty(javax.xml.transform.OutputKeys.INDENT, "no");
+            java.io.StringWriter w = new java.io.StringWriter();
+            t.transform(new javax.xml.transform.dom.DOMSource(copy), new javax.xml.transform.stream.StreamResult(w));
+            return w.toString();
+        } catch (javax.xml.transform.TransformerException ex) {
+            throw new ArxmlException("Cannot preserve element " + name(e) + ": " + ex.getMessage(), ex);
+        }
+    }
+
+    private static void stripWhitespace(Node n) {
+        Node c = n.getFirstChild();
+        while (c != null) {
+            Node next = c.getNextSibling();
+            if (c.getNodeType() == Node.TEXT_NODE && c.getTextContent().trim().isEmpty() && hasElementSibling(c)) {
+                n.removeChild(c);
+            } else if (c.getNodeType() == Node.COMMENT_NODE) {
+                n.removeChild(c);
+            } else {
+                stripWhitespace(c);
+            }
+            c = next;
+        }
+    }
+
+    private static boolean hasElementSibling(Node text) {
+        for (Node s = text.getParentNode().getFirstChild(); s != null; s = s.getNextSibling()) {
+            if (s instanceof Element) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Remembers where an imported model object came from (for reference rewriting on export). */
+    private void origin(Object model, Element e) {
+        String path = pathOf.get(e);
+        if (path != null) {
+            p.importedPaths.put(model, path);
+        }
     }
 
     private void dataTypes(Document doc) {
@@ -554,6 +639,7 @@ public final class ArxmlReader {
                 continue;
             }
             DataType t = upsert(p.dataTypes, n, () -> new DataType(n));
+            origin(t, e);
             t.desc = desc(e);
             t.namespace = namespace(e);
             String cat = txt(e, "CATEGORY", "TYPE_REFERENCE");
@@ -600,6 +686,7 @@ public final class ArxmlReader {
         for (Element e : all(doc, "SERVICE-INTERFACE")) {
             String n = name(e);
             ServiceInterface si = upsert(p.serviceInterfaces, n, () -> new ServiceInterface(n));
+            origin(si, e);
             si.desc = desc(e);
             si.namespace = namespace(e);
             si.majorVersion = num(e, "MAJOR-VERSION", 1);
@@ -608,12 +695,14 @@ public final class ArxmlReader {
             si.events.clear();
             for (Element v : kids(e, "EVENTS", "VARIABLE-DATA-PROTOTYPE")) {
                 Event ev = new Event(name(v), typeName(ref(v, "TYPE-TREF")));
+                origin(ev, v);
                 ev.desc = desc(v);
                 si.events.add(ev);
             }
             si.fields.clear();
             for (Element v : kids(e, "FIELDS", "FIELD")) {
                 Field fl = new Field(name(v), typeName(ref(v, "TYPE-TREF")));
+                origin(fl, v);
                 fl.desc = desc(v);
                 fl.hasGetter = bool(v, "HAS-GETTER", false);
                 fl.hasSetter = bool(v, "HAS-SETTER", false);
@@ -623,6 +712,7 @@ public final class ArxmlReader {
             si.methods.clear();
             for (Element v : kids(e, "METHODS", "CLIENT-SERVER-OPERATION")) {
                 Method m = new Method(name(v));
+                origin(m, v);
                 m.desc = desc(v);
                 m.fireAndForget = bool(v, "FIRE-AND-FORGET", false);
                 for (Element a : kids(v, "ARGUMENTS", "ARGUMENT-DATA-PROTOTYPE")) {
@@ -640,6 +730,7 @@ public final class ArxmlReader {
         for (Element e : all(doc, "ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE")) {
             String n = name(e);
             SwComponent c = upsert(p.components, n, () -> new SwComponent(n));
+            origin(c, e);
             c.desc = desc(e);
             applySdg(e, "SwComponent", c);
             c.ports.clear();
@@ -669,6 +760,7 @@ public final class ArxmlReader {
 
     private Port port(Element pe, PortKind kind, String refTag) {
         Port pt = new Port(name(pe), kind, ref(pe, refTag));
+        origin(pt, pe);
         pt.desc = desc(pe);
         return pt;
     }
@@ -677,6 +769,7 @@ public final class ArxmlReader {
         for (Element e : all(doc, "EXECUTABLE")) {
             String n = name(e);
             Executable x = upsert(p.executables, n, () -> new Executable(n));
+            origin(x, e);
             x.desc = desc(e);
             applySdg(e, "Executable", x);
             Element rc = child(e, "ROOT-SW-COMPONENT-PROTOTYPE");
@@ -694,6 +787,7 @@ public final class ArxmlReader {
         for (Element e : all(doc, "MACHINE")) {
             String n = name(e);
             Machine m = upsert(p.machines, n, () -> new Machine(n));
+            origin(m, e);
             m.desc = desc(e);
             applySdg(e, "Machine", m);
             m.functionGroups.clear();
@@ -772,6 +866,7 @@ public final class ArxmlReader {
         for (Element e : all(doc, "PROCESS")) {
             String n = name(e);
             Process pr = upsert(p.processes, n, () -> new Process(n));
+            origin(pr, e);
             pr.desc = desc(e);
             applySdg(e, "Process", pr);
             pr.executableRef = ref(e, "EXECUTABLE-REF");
@@ -814,6 +909,7 @@ public final class ArxmlReader {
         for (Element e : all(doc, "SOMEIP-SERVICE-INTERFACE-DEPLOYMENT")) {
             String n = name(e);
             SomeipDeployment d = upsert(p.deployments, n, () -> new SomeipDeployment(n));
+            origin(d, e);
             d.desc = desc(e);
             d.interfaceRef = ref(e, "SERVICE-INTERFACE-REF");
             d.serviceId = num(e, "SERVICE-INTERFACE-ID", 0);
@@ -864,6 +960,7 @@ public final class ArxmlReader {
             {
                 String n = name(e);
                 ServiceInstance si = upsert(p.instances, n, () -> new ServiceInstance(n));
+                origin(si, e);
                 si.desc = desc(e);
                 si.kind = prov ? PortKind.PROVIDED : PortKind.REQUIRED;
                 applySdg(e, "ServiceInstance", si);

@@ -122,6 +122,26 @@ using FindServiceHandler = std::function<void(ServiceHandleContainer<HandleType>
 // ------------------------------------------------------------------ loopback binding
 namespace runtime {
 
+/// What the active network binding can do. Applications and tests can check
+/// this instead of assuming production behaviour.
+struct BindingCapabilities final {
+  const char* name;
+  bool network;            ///< reaches other processes / machines
+  bool service_discovery;  ///< SOME/IP-SD offer/find on the network
+  bool serialization;      ///< SOME/IP payload serialization
+  bool e2e;                ///< E2E protection computed and checked
+  bool secure_channel;     ///< TLS/DTLS/SecOC/IPsec applied
+};
+
+/// The binding compiled into this runtime: in-process loopback only. It
+/// connects proxies and skeletons inside one process for host tests and
+/// simulation. It is not a SOME/IP implementation and gives no production
+/// equivalence; E2E and secure-channel settings are not applied.
+inline const BindingCapabilities& ActiveBinding() noexcept {
+  static const BindingCapabilities kLoopback{"loopback", false, false, false, false, false};
+  return kLoopback;
+}
+
 /// Offered service instance: event subscribers and method handlers.
 class ServiceBinding final {
  public:
