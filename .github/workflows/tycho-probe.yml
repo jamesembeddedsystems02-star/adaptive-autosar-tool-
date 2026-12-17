@@ -1,0 +1,47 @@
+name: tycho-probe
+# Temporary: tries Tycho configurations in parallel to find one that builds.
+on:
+  push:
+    branches: [feat/tycho-probe]
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [v1-core-extension, v2-inline-p2, v3-tycho3, v4-extension-and-p2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Environment
+        run: |
+          mvn -v
+          curl -sI https://repo.maven.apache.org/maven2/org/eclipse/tycho/tycho-build/4.0.13/tycho-build-4.0.13.jar | head -1
+          curl -sI https://repo.maven.apache.org/maven2/org/eclipse/tycho/tycho-build/4.0.13/tycho-build-4.0.13.pom | head -1
+      - name: Apply variant
+        run: |
+          set -x
+          V=${{ matrix.variant }}
+          sed -i 's#<tycho.version>.*</tycho.version>#<tycho.version>4.0.13</tycho.version>#' pom.xml
+          if [[ $V == v1* || $V == v4* ]]; then
+            mkdir -p .mvn
+            printf '<?xml version="1.0" encoding="UTF-8"?>\n<extensions>\n  <extension>\n    <groupId>org.eclipse.tycho</groupId>\n    <artifactId>tycho-build</artifactId>\n    <version>4.0.13</version>\n  </extension>\n</extensions>\n' > .mvn/extensions.xml
+          fi
+          if [[ $V == v2* || $V == v4* ]]; then
+            python3 - <<'PY'
+          import re
+          p='pom.xml'; s=open(p).read()
+          s=s.replace('<module>releng/com.araconfig.target</module>','')
+          s=re.sub(r'<target>.*?</target>', '', s, flags=re.S)
+          s=s.replace('</properties>','</properties>\n  <repositories>\n    <repository>\n      <id>eclipse</id>\n      <layout>p2</layout>\n      <url>https://download.eclipse.org/releases/2024-06/</url>\n    </repository>\n  </repositories>')
+          open(p,'w').write(s)
+          PY
+          fi
+          if [[ $V == v3* ]]; then
+            sed -i 's#<tycho.version>.*</tycho.version>#<tycho.version>3.0.5</tycho.version>#' pom.xml
+          fi
+          cat pom.xml | head -60
+      - name: Build
+        run: mvn -B -e verify 2>&1 | tail -80
+        shell: bash -o pipefail {0}
