@@ -28,6 +28,7 @@ and what your project still has to produce.
 | XSD validation mechanism: file/line findings, cardinality errors, unsupported and mismatched releases, missing schemas | `SchemaTest`, with a synthetic schema in the AUTOSAR namespace |
 | Release migration refuses lossy exports and schema-invalid output | `SchemaTest`, `Migration` |
 | Elements that aren't modelled are preserved byte-identically; their references follow moved elements | `PreserveTest` |
+| SOME/IP payload and header encoding is byte-exact to the PRS_SOMEIP rules; deserialization is bounds-checked | `runtime/test/someip_wire_test.cpp`; generated `SomeipSerialization_test.cpp`; ASan/UBSan fuzzing |
 | The runtime declares itself loopback-only (no network, SD, E2E or secure channel); generated tests assert it | `BindingIsInProcessLoopbackOnly` |
 | GUI smoke test in a running Eclipse workbench: open, edit, save, reopen, validate via F8, apply fixes | `UiSmokeTest` (CI job `tycho`, xvfb) |
 | The packaged desktop application starts and can open, edit, save, reopen and validate a project | `SmokeStartup` run by CI on the Linux product |

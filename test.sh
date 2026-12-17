@@ -15,4 +15,7 @@ cmake -S "$W/gen" -B "$W/build" -DARACONFIG_RUNTIME_DIR="$PWD/runtime" \
   ${GTEST_DIR:+-DARACONFIG_GTEST_DIR="$GTEST_DIR"} -DCMAKE_BUILD_TYPE=Debug >/dev/null
 cmake --build "$W/build" -j"$(nproc)"
 (cd "$W/build" && ctest --output-on-failure)
+cmake -S runtime/test -B build/runtime-tests ${GTEST_DIR:+-DARACONFIG_GTEST_DIR="$GTEST_DIR"} >/dev/null
+cmake --build build/runtime-tests -j"$(nproc)"
+(cd build/runtime-tests && ctest --output-on-failure)
 echo "ALL CHECKS PASSED"
