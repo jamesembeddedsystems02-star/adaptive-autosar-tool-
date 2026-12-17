@@ -1,0 +1,27 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  headless:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y cmake g++ libgtest-dev junit4 libhamcrest-java
+      - name: Build and test
+        run: JUNIT_CP=/usr/share/java/junit4.jar:/usr/share/java/hamcrest-core.jar ./test.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: araconfig
+          path: |
+            build/araconfig.jar
+            build/sample/validation_report.html
+  tycho:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - run: mvn -B verify

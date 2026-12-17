@@ -1,0 +1,10 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: AraConfig Core Tests
+Bundle-SymbolicName: com.araconfig.core.tests
+Bundle-Version: 0.1.0.qualifier
+Bundle-Vendor: AraConfig
+Bundle-RequiredExecutionEnvironment: JavaSE-17
+Require-Bundle: com.araconfig.core;bundle-version="[0.1.0,1.0.0)",
+ com.araconfig.cli;bundle-version="[0.1.0,1.0.0)",
+ org.junit;bundle-version="4.13.0"

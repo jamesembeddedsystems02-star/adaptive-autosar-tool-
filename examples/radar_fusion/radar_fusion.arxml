@@ -1,0 +1,1265 @@
+<?xml version="1.0" encoding="UTF-8"?><AUTOSAR xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://autosar.org/schema/r4.0 AUTOSAR_00051.xsd" xmlns="http://autosar.org/schema/r4.0">
+  <AR-PACKAGES>
+    <AR-PACKAGE>
+      <SHORT-NAME>RadarFusion</SHORT-NAME>
+      <ADMIN-DATA>
+        <SDGS>
+          <SDG GID="AraConfig.Project">
+            <SD GID="name">RadarFusion</SD>
+            <SD GID="autosarRelease">R22-11</SD>
+          </SDG>
+        </SDGS>
+      </ADMIN-DATA>
+      <AR-PACKAGES>
+        <AR-PACKAGE>
+          <SHORT-NAME>StdTypes</SHORT-NAME>
+          <ELEMENTS>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>bool</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">bool</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>uint8</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">std::uint8_t</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>uint16</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">std::uint16_t</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>uint32</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">std::uint32_t</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>uint64</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">std::uint64_t</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>int8</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">std::int8_t</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>int16</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">std::int16_t</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>int32</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">std::int32_t</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>int64</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">std::int64_t</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>float32</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">float</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>float64</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">double</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>string</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.StdType">
+                    <SD GID="cppType">ara::core::String</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>DataTypes</SHORT-NAME>
+          <ELEMENTS>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>ObjectClass</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.DataType">
+                    <SD GID="category">ENUM</SD>
+                    <SD GID="enumerator">kUnknown=0</SD>
+                    <SD GID="enumerator">kCar=1</SD>
+                    <SD GID="enumerator">kPedestrian=2</SD>
+                    <SD GID="enumerator">kTruck=3</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>radar</SHORT-NAME>
+                  <SYMBOL>radar</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>types</SHORT-NAME>
+                  <SYMBOL>types</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/uint8</TYPE-REFERENCE-REF>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>RadarObject</SHORT-NAME>
+              <DESC>
+                <L-2 L="EN">One radar detection after clustering</L-2>
+              </DESC>
+              <CATEGORY>STRUCTURE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.DataType">
+                    <SD GID="category">STRUCT</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>radar</SHORT-NAME>
+                  <SYMBOL>radar</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>types</SHORT-NAME>
+                  <SYMBOL>types</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <SUB-ELEMENTS>
+                <CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                  <SHORT-NAME>id</SHORT-NAME>
+                  <TYPE-REFERENCE>
+                    <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/uint32</TYPE-REFERENCE-REF>
+                  </TYPE-REFERENCE>
+                </CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                <CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                  <SHORT-NAME>distanceM</SHORT-NAME>
+                  <TYPE-REFERENCE>
+                    <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/float32</TYPE-REFERENCE-REF>
+                  </TYPE-REFERENCE>
+                </CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                <CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                  <SHORT-NAME>velocityMps</SHORT-NAME>
+                  <TYPE-REFERENCE>
+                    <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/float32</TYPE-REFERENCE-REF>
+                  </TYPE-REFERENCE>
+                </CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                <CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                  <SHORT-NAME>azimuthDeg</SHORT-NAME>
+                  <TYPE-REFERENCE>
+                    <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/float32</TYPE-REFERENCE-REF>
+                  </TYPE-REFERENCE>
+                </CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                <CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                  <SHORT-NAME>classification</SHORT-NAME>
+                  <TYPE-REFERENCE>
+                    <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/DataTypes/ObjectClass</TYPE-REFERENCE-REF>
+                  </TYPE-REFERENCE>
+                </CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+              </SUB-ELEMENTS>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>ObjectList</SHORT-NAME>
+              <CATEGORY>VECTOR</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.DataType">
+                    <SD GID="category">VECTOR</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>radar</SHORT-NAME>
+                  <SYMBOL>radar</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>types</SHORT-NAME>
+                  <SYMBOL>types</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <TEMPLATE-ARGUMENTS>
+                <CPP-TEMPLATE-ARGUMENT>
+                  <TEMPLATE-TYPE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/DataTypes/RadarObject</TEMPLATE-TYPE-REF>
+                </CPP-TEMPLATE-ARGUMENT>
+              </TEMPLATE-ARGUMENTS>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>SensorStatus</SHORT-NAME>
+              <CATEGORY>TYPE_REFERENCE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.DataType">
+                    <SD GID="category">ENUM</SD>
+                    <SD GID="enumerator">kOk=0</SD>
+                    <SD GID="enumerator">kDegraded=1</SD>
+                    <SD GID="enumerator">kFailed=2</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>radar</SHORT-NAME>
+                  <SYMBOL>radar</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>types</SHORT-NAME>
+                  <SYMBOL>types</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/uint8</TYPE-REFERENCE-REF>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>FusedTrack</SHORT-NAME>
+              <CATEGORY>STRUCTURE</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.DataType">
+                    <SD GID="category">STRUCT</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>radar</SHORT-NAME>
+                  <SYMBOL>radar</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>types</SHORT-NAME>
+                  <SYMBOL>types</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <SUB-ELEMENTS>
+                <CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                  <SHORT-NAME>trackId</SHORT-NAME>
+                  <TYPE-REFERENCE>
+                    <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/uint32</TYPE-REFERENCE-REF>
+                  </TYPE-REFERENCE>
+                </CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                <CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                  <SHORT-NAME>xM</SHORT-NAME>
+                  <TYPE-REFERENCE>
+                    <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/float32</TYPE-REFERENCE-REF>
+                  </TYPE-REFERENCE>
+                </CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                <CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                  <SHORT-NAME>yM</SHORT-NAME>
+                  <TYPE-REFERENCE>
+                    <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/float32</TYPE-REFERENCE-REF>
+                  </TYPE-REFERENCE>
+                </CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                <CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+                  <SHORT-NAME>confidence</SHORT-NAME>
+                  <TYPE-REFERENCE>
+                    <TYPE-REFERENCE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/float32</TYPE-REFERENCE-REF>
+                  </TYPE-REFERENCE>
+                </CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT>
+              </SUB-ELEMENTS>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+            <STD-CPP-IMPLEMENTATION-DATA-TYPE>
+              <SHORT-NAME>TrackList</SHORT-NAME>
+              <CATEGORY>VECTOR</CATEGORY>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.DataType">
+                    <SD GID="category">VECTOR</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>radar</SHORT-NAME>
+                  <SYMBOL>radar</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>types</SHORT-NAME>
+                  <SYMBOL>types</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <TEMPLATE-ARGUMENTS>
+                <CPP-TEMPLATE-ARGUMENT>
+                  <TEMPLATE-TYPE-REF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/DataTypes/FusedTrack</TEMPLATE-TYPE-REF>
+                </CPP-TEMPLATE-ARGUMENT>
+              </TEMPLATE-ARGUMENTS>
+            </STD-CPP-IMPLEMENTATION-DATA-TYPE>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>ServiceInterfaces</SHORT-NAME>
+          <ELEMENTS>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>RadarService</SHORT-NAME>
+              <DESC>
+                <L-2 L="EN">Front radar object list</L-2>
+              </DESC>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.ServiceInterface">
+                    <SD GID="asil">B</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>radar</SHORT-NAME>
+                  <SYMBOL>radar</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>services</SHORT-NAME>
+                  <SYMBOL>services</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <EVENTS>
+                <VARIABLE-DATA-PROTOTYPE>
+                  <SHORT-NAME>Objects</SHORT-NAME>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/DataTypes/ObjectList</TYPE-TREF>
+                </VARIABLE-DATA-PROTOTYPE>
+              </EVENTS>
+              <FIELDS>
+                <FIELD>
+                  <SHORT-NAME>Status</SHORT-NAME>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/DataTypes/SensorStatus</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>false</HAS-SETTER>
+                </FIELD>
+              </FIELDS>
+              <METHODS>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>Calibrate</SHORT-NAME>
+                  <ARGUMENTS>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>gain</SHORT-NAME>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/float32</TYPE-TREF>
+                      <DIRECTION>IN</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                    <ARGUMENT-DATA-PROTOTYPE>
+                      <SHORT-NAME>success</SHORT-NAME>
+                      <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/bool</TYPE-TREF>
+                      <DIRECTION>OUT</DIRECTION>
+                    </ARGUMENT-DATA-PROTOTYPE>
+                  </ARGUMENTS>
+                  <FIRE-AND-FORGET>false</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+              </METHODS>
+            </SERVICE-INTERFACE>
+            <SERVICE-INTERFACE>
+              <SHORT-NAME>FusionService</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.ServiceInterface">
+                    <SD GID="asil">B</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <MAJOR-VERSION>1</MAJOR-VERSION>
+              <MINOR-VERSION>0</MINOR-VERSION>
+              <NAMESPACES>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>radar</SHORT-NAME>
+                  <SYMBOL>radar</SYMBOL>
+                </SYMBOL-PROPS>
+                <SYMBOL-PROPS>
+                  <SHORT-NAME>services</SHORT-NAME>
+                  <SYMBOL>services</SYMBOL>
+                </SYMBOL-PROPS>
+              </NAMESPACES>
+              <EVENTS>
+                <VARIABLE-DATA-PROTOTYPE>
+                  <SHORT-NAME>Tracks</SHORT-NAME>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/DataTypes/TrackList</TYPE-TREF>
+                </VARIABLE-DATA-PROTOTYPE>
+              </EVENTS>
+              <FIELDS>
+                <FIELD>
+                  <SHORT-NAME>DetectionRangeM</SHORT-NAME>
+                  <TYPE-TREF DEST="STD-CPP-IMPLEMENTATION-DATA-TYPE">/RadarFusion/StdTypes/float32</TYPE-TREF>
+                  <HAS-GETTER>true</HAS-GETTER>
+                  <HAS-NOTIFIER>true</HAS-NOTIFIER>
+                  <HAS-SETTER>true</HAS-SETTER>
+                </FIELD>
+              </FIELDS>
+              <METHODS>
+                <CLIENT-SERVER-OPERATION>
+                  <SHORT-NAME>Reset</SHORT-NAME>
+                  <FIRE-AND-FORGET>true</FIRE-AND-FORGET>
+                </CLIENT-SERVER-OPERATION>
+              </METHODS>
+            </SERVICE-INTERFACE>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>Components</SHORT-NAME>
+          <ELEMENTS>
+            <ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE>
+              <SHORT-NAME>RadarFrontSwc</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.SwComponent">
+                    <SD GID="asil">B</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <PORTS>
+                <P-PORT-PROTOTYPE>
+                  <SHORT-NAME>RadarOut</SHORT-NAME>
+                  <PROVIDED-INTERFACE-TREF DEST="SERVICE-INTERFACE">/RadarFusion/ServiceInterfaces/RadarService</PROVIDED-INTERFACE-TREF>
+                </P-PORT-PROTOTYPE>
+              </PORTS>
+            </ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE>
+            <ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE>
+              <SHORT-NAME>FusionSwc</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.SwComponent">
+                    <SD GID="asil">B</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <PORTS>
+                <R-PORT-PROTOTYPE>
+                  <SHORT-NAME>RadarIn</SHORT-NAME>
+                  <REQUIRED-INTERFACE-TREF DEST="SERVICE-INTERFACE">/RadarFusion/ServiceInterfaces/RadarService</REQUIRED-INTERFACE-TREF>
+                </R-PORT-PROTOTYPE>
+                <P-PORT-PROTOTYPE>
+                  <SHORT-NAME>FusionOut</SHORT-NAME>
+                  <PROVIDED-INTERFACE-TREF DEST="SERVICE-INTERFACE">/RadarFusion/ServiceInterfaces/FusionService</PROVIDED-INTERFACE-TREF>
+                </P-PORT-PROTOTYPE>
+              </PORTS>
+            </ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE>
+            <ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE>
+              <SHORT-NAME>HmiSwc</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.SwComponent">
+                    <SD GID="asil">QM</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <PORTS>
+                <R-PORT-PROTOTYPE>
+                  <SHORT-NAME>FusionIn</SHORT-NAME>
+                  <REQUIRED-INTERFACE-TREF DEST="SERVICE-INTERFACE">/RadarFusion/ServiceInterfaces/FusionService</REQUIRED-INTERFACE-TREF>
+                </R-PORT-PROTOTYPE>
+              </PORTS>
+            </ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>Executables</SHORT-NAME>
+          <ELEMENTS>
+            <EXECUTABLE>
+              <SHORT-NAME>RadarFrontExe</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.Executable">
+                    <SD GID="version">1.0.0</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <ROOT-SW-COMPONENT-PROTOTYPE>
+                <SHORT-NAME>RadarFrontSwc</SHORT-NAME>
+                <APPLICATION-TYPE-TREF DEST="ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE">/RadarFusion/Components/RadarFrontSwc</APPLICATION-TYPE-TREF>
+              </ROOT-SW-COMPONENT-PROTOTYPE>
+            </EXECUTABLE>
+            <EXECUTABLE>
+              <SHORT-NAME>FusionExe</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.Executable">
+                    <SD GID="version">1.0.0</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <ROOT-SW-COMPONENT-PROTOTYPE>
+                <SHORT-NAME>FusionSwc</SHORT-NAME>
+                <APPLICATION-TYPE-TREF DEST="ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE">/RadarFusion/Components/FusionSwc</APPLICATION-TYPE-TREF>
+              </ROOT-SW-COMPONENT-PROTOTYPE>
+            </EXECUTABLE>
+            <EXECUTABLE>
+              <SHORT-NAME>HmiExe</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.Executable">
+                    <SD GID="version">1.0.0</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <ROOT-SW-COMPONENT-PROTOTYPE>
+                <SHORT-NAME>HmiSwc</SHORT-NAME>
+                <APPLICATION-TYPE-TREF DEST="ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE">/RadarFusion/Components/HmiSwc</APPLICATION-TYPE-TREF>
+              </ROOT-SW-COMPONENT-PROTOTYPE>
+            </EXECUTABLE>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>ModeDeclarationGroups</SHORT-NAME>
+          <ELEMENTS>
+            <MODE-DECLARATION-GROUP>
+              <SHORT-NAME>AdasEcu_MachineFG</SHORT-NAME>
+              <INITIAL-MODE-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/AdasEcu_MachineFG/Off</INITIAL-MODE-REF>
+              <MODE-DECLARATIONS>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Off</SHORT-NAME>
+                </MODE-DECLARATION>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Startup</SHORT-NAME>
+                </MODE-DECLARATION>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Running</SHORT-NAME>
+                </MODE-DECLARATION>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Shutdown</SHORT-NAME>
+                </MODE-DECLARATION>
+              </MODE-DECLARATIONS>
+            </MODE-DECLARATION-GROUP>
+            <MODE-DECLARATION-GROUP>
+              <SHORT-NAME>AdasEcu_AdasFG</SHORT-NAME>
+              <INITIAL-MODE-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/AdasEcu_AdasFG/Off</INITIAL-MODE-REF>
+              <MODE-DECLARATIONS>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Off</SHORT-NAME>
+                </MODE-DECLARATION>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Running</SHORT-NAME>
+                </MODE-DECLARATION>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Degraded</SHORT-NAME>
+                </MODE-DECLARATION>
+              </MODE-DECLARATIONS>
+            </MODE-DECLARATION-GROUP>
+            <MODE-DECLARATION-GROUP>
+              <SHORT-NAME>InfotainmentEcu_MachineFG</SHORT-NAME>
+              <INITIAL-MODE-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/InfotainmentEcu_MachineFG/Off</INITIAL-MODE-REF>
+              <MODE-DECLARATIONS>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Off</SHORT-NAME>
+                </MODE-DECLARATION>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Startup</SHORT-NAME>
+                </MODE-DECLARATION>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Running</SHORT-NAME>
+                </MODE-DECLARATION>
+                <MODE-DECLARATION>
+                  <SHORT-NAME>Shutdown</SHORT-NAME>
+                </MODE-DECLARATION>
+              </MODE-DECLARATIONS>
+            </MODE-DECLARATION-GROUP>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>Machines</SHORT-NAME>
+          <ELEMENTS>
+            <MACHINE>
+              <SHORT-NAME>AdasEcu</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.Machine">
+                    <SD GID="cpuCores">4</SD>
+                    <SD GID="trustedPlatform">true</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <FUNCTION-GROUPS>
+                <MODE-DECLARATION-GROUP-PROTOTYPE>
+                  <SHORT-NAME>MachineFG</SHORT-NAME>
+                  <TYPE-TREF DEST="MODE-DECLARATION-GROUP">/RadarFusion/ModeDeclarationGroups/AdasEcu_MachineFG</TYPE-TREF>
+                </MODE-DECLARATION-GROUP-PROTOTYPE>
+                <MODE-DECLARATION-GROUP-PROTOTYPE>
+                  <SHORT-NAME>AdasFG</SHORT-NAME>
+                  <TYPE-TREF DEST="MODE-DECLARATION-GROUP">/RadarFusion/ModeDeclarationGroups/AdasEcu_AdasFG</TYPE-TREF>
+                </MODE-DECLARATION-GROUP-PROTOTYPE>
+              </FUNCTION-GROUPS>
+            </MACHINE>
+            <MACHINE>
+              <SHORT-NAME>InfotainmentEcu</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.Machine">
+                    <SD GID="cpuCores">4</SD>
+                    <SD GID="trustedPlatform">true</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <FUNCTION-GROUPS>
+                <MODE-DECLARATION-GROUP-PROTOTYPE>
+                  <SHORT-NAME>MachineFG</SHORT-NAME>
+                  <TYPE-TREF DEST="MODE-DECLARATION-GROUP">/RadarFusion/ModeDeclarationGroups/InfotainmentEcu_MachineFG</TYPE-TREF>
+                </MODE-DECLARATION-GROUP-PROTOTYPE>
+              </FUNCTION-GROUPS>
+            </MACHINE>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>Endpoints_AdasEcu</SHORT-NAME>
+          <ELEMENTS>
+            <NETWORK-ENDPOINT>
+              <SHORT-NAME>eth0</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.NetworkEndpoint">
+                    <SD GID="vlanId">0</SD>
+                    <SD GID="sdMulticastAddress">224.224.224.245</SD>
+                    <SD GID="sdPort">30490</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <NETWORK-ENDPOINT-ADDRESSES>
+                <IPV-4-CONFIGURATION>
+                  <IPV-4-ADDRESS>192.168.10.10</IPV-4-ADDRESS>
+                  <IPV-4-ADDRESS-SOURCE>FIXED</IPV-4-ADDRESS-SOURCE>
+                  <NETWORK-MASK>255.255.255.0</NETWORK-MASK>
+                </IPV-4-CONFIGURATION>
+              </NETWORK-ENDPOINT-ADDRESSES>
+            </NETWORK-ENDPOINT>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>Endpoints_InfotainmentEcu</SHORT-NAME>
+          <ELEMENTS>
+            <NETWORK-ENDPOINT>
+              <SHORT-NAME>eth0</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.NetworkEndpoint">
+                    <SD GID="vlanId">0</SD>
+                    <SD GID="sdMulticastAddress">224.224.224.245</SD>
+                    <SD GID="sdPort">30490</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <NETWORK-ENDPOINT-ADDRESSES>
+                <IPV-4-CONFIGURATION>
+                  <IPV-4-ADDRESS>192.168.10.20</IPV-4-ADDRESS>
+                  <IPV-4-ADDRESS-SOURCE>FIXED</IPV-4-ADDRESS-SOURCE>
+                  <NETWORK-MASK>255.255.255.0</NETWORK-MASK>
+                </IPV-4-CONFIGURATION>
+              </NETWORK-ENDPOINT-ADDRESSES>
+            </NETWORK-ENDPOINT>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>StartupConfigs</SHORT-NAME>
+          <ELEMENTS>
+            <STARTUP-CONFIG>
+              <SHORT-NAME>RadarProc_StartupConfig</SHORT-NAME>
+              <SCHEDULING-POLICY>SCHED_FIFO</SCHEDULING-POLICY>
+              <SCHEDULING-PRIORITY>60</SCHEDULING-PRIORITY>
+              <TERMINATION-BEHAVIOR>PROCESS-IS-SELF-TERMINATING</TERMINATION-BEHAVIOR>
+            </STARTUP-CONFIG>
+            <PROCESS-TO-MACHINE-MAPPING-SET>
+              <SHORT-NAME>ProcessToMachineMappings</SHORT-NAME>
+              <PROCESS-TO-MACHINE-MAPPINGS>
+                <PROCESS-TO-MACHINE-MAPPING>
+                  <SHORT-NAME>RadarProc_Mapping</SHORT-NAME>
+                  <MACHINE-REF DEST="MACHINE">/RadarFusion/Machines/AdasEcu</MACHINE-REF>
+                  <PROCESS-REF DEST="PROCESS">/RadarFusion/Processes/RadarProc</PROCESS-REF>
+                </PROCESS-TO-MACHINE-MAPPING>
+                <PROCESS-TO-MACHINE-MAPPING>
+                  <SHORT-NAME>FusionProc_Mapping</SHORT-NAME>
+                  <MACHINE-REF DEST="MACHINE">/RadarFusion/Machines/AdasEcu</MACHINE-REF>
+                  <PROCESS-REF DEST="PROCESS">/RadarFusion/Processes/FusionProc</PROCESS-REF>
+                </PROCESS-TO-MACHINE-MAPPING>
+                <PROCESS-TO-MACHINE-MAPPING>
+                  <SHORT-NAME>HmiProc_Mapping</SHORT-NAME>
+                  <MACHINE-REF DEST="MACHINE">/RadarFusion/Machines/InfotainmentEcu</MACHINE-REF>
+                  <PROCESS-REF DEST="PROCESS">/RadarFusion/Processes/HmiProc</PROCESS-REF>
+                </PROCESS-TO-MACHINE-MAPPING>
+              </PROCESS-TO-MACHINE-MAPPINGS>
+            </PROCESS-TO-MACHINE-MAPPING-SET>
+            <STARTUP-CONFIG>
+              <SHORT-NAME>FusionProc_StartupConfig</SHORT-NAME>
+              <SCHEDULING-POLICY>SCHED_FIFO</SCHEDULING-POLICY>
+              <SCHEDULING-PRIORITY>50</SCHEDULING-PRIORITY>
+              <TERMINATION-BEHAVIOR>PROCESS-IS-SELF-TERMINATING</TERMINATION-BEHAVIOR>
+            </STARTUP-CONFIG>
+            <STARTUP-CONFIG>
+              <SHORT-NAME>HmiProc_StartupConfig</SHORT-NAME>
+              <SCHEDULING-POLICY>SCHED_OTHER</SCHEDULING-POLICY>
+              <SCHEDULING-PRIORITY>0</SCHEDULING-PRIORITY>
+              <TERMINATION-BEHAVIOR>PROCESS-IS-SELF-TERMINATING</TERMINATION-BEHAVIOR>
+            </STARTUP-CONFIG>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>Processes</SHORT-NAME>
+          <ELEMENTS>
+            <PROCESS>
+              <SHORT-NAME>RadarProc</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.Process">
+                    <SD GID="coreAffinity">1</SD>
+                    <SD GID="uid">1000</SD>
+                    <SD GID="gid">1000</SD>
+                    <SD GID="memoryLimitKb">65536</SD>
+                    <SD GID="startupTimeoutMs">2000</SD>
+                    <SD GID="terminationTimeoutMs">1000</SD>
+                    <SD GID="reportsExecutionState">true</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <EXECUTABLE-REF DEST="EXECUTABLE">/RadarFusion/Executables/RadarFrontExe</EXECUTABLE-REF>
+              <STATE-DEPENDENT-STARTUP-CONFIGS>
+                <STATE-DEPENDENT-STARTUP-CONFIG>
+                  <FUNCTION-GROUP-STATE-IREFS>
+                    <FUNCTION-GROUP-STATE-IREF>
+                      <CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF DEST="MODE-DECLARATION-GROUP-PROTOTYPE">/RadarFusion/Machines/AdasEcu/AdasFG</CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF>
+                      <TARGET-MODE-DECLARATION-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/AdasEcu_AdasFG/Running</TARGET-MODE-DECLARATION-REF>
+                    </FUNCTION-GROUP-STATE-IREF>
+                    <FUNCTION-GROUP-STATE-IREF>
+                      <CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF DEST="MODE-DECLARATION-GROUP-PROTOTYPE">/RadarFusion/Machines/AdasEcu/AdasFG</CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF>
+                      <TARGET-MODE-DECLARATION-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/AdasEcu_AdasFG/Degraded</TARGET-MODE-DECLARATION-REF>
+                    </FUNCTION-GROUP-STATE-IREF>
+                  </FUNCTION-GROUP-STATE-IREFS>
+                  <STARTUP-CONFIG-REF DEST="STARTUP-CONFIG">/RadarFusion/StartupConfigs/RadarProc_StartupConfig</STARTUP-CONFIG-REF>
+                </STATE-DEPENDENT-STARTUP-CONFIG>
+              </STATE-DEPENDENT-STARTUP-CONFIGS>
+            </PROCESS>
+            <PROCESS>
+              <SHORT-NAME>FusionProc</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.Process">
+                    <SD GID="dependsOn">RadarProc</SD>
+                    <SD GID="coreAffinity">2</SD>
+                    <SD GID="uid">1000</SD>
+                    <SD GID="gid">1000</SD>
+                    <SD GID="memoryLimitKb">131072</SD>
+                    <SD GID="startupTimeoutMs">2000</SD>
+                    <SD GID="terminationTimeoutMs">1000</SD>
+                    <SD GID="reportsExecutionState">true</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <EXECUTABLE-REF DEST="EXECUTABLE">/RadarFusion/Executables/FusionExe</EXECUTABLE-REF>
+              <STATE-DEPENDENT-STARTUP-CONFIGS>
+                <STATE-DEPENDENT-STARTUP-CONFIG>
+                  <FUNCTION-GROUP-STATE-IREFS>
+                    <FUNCTION-GROUP-STATE-IREF>
+                      <CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF DEST="MODE-DECLARATION-GROUP-PROTOTYPE">/RadarFusion/Machines/AdasEcu/AdasFG</CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF>
+                      <TARGET-MODE-DECLARATION-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/AdasEcu_AdasFG/Running</TARGET-MODE-DECLARATION-REF>
+                    </FUNCTION-GROUP-STATE-IREF>
+                    <FUNCTION-GROUP-STATE-IREF>
+                      <CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF DEST="MODE-DECLARATION-GROUP-PROTOTYPE">/RadarFusion/Machines/AdasEcu/AdasFG</CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF>
+                      <TARGET-MODE-DECLARATION-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/AdasEcu_AdasFG/Degraded</TARGET-MODE-DECLARATION-REF>
+                    </FUNCTION-GROUP-STATE-IREF>
+                  </FUNCTION-GROUP-STATE-IREFS>
+                  <STARTUP-CONFIG-REF DEST="STARTUP-CONFIG">/RadarFusion/StartupConfigs/FusionProc_StartupConfig</STARTUP-CONFIG-REF>
+                </STATE-DEPENDENT-STARTUP-CONFIG>
+              </STATE-DEPENDENT-STARTUP-CONFIGS>
+            </PROCESS>
+            <PROCESS>
+              <SHORT-NAME>HmiProc</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.Process">
+                    <SD GID="uid">1000</SD>
+                    <SD GID="gid">1000</SD>
+                    <SD GID="memoryLimitKb">0</SD>
+                    <SD GID="startupTimeoutMs">2000</SD>
+                    <SD GID="terminationTimeoutMs">1000</SD>
+                    <SD GID="reportsExecutionState">true</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <EXECUTABLE-REF DEST="EXECUTABLE">/RadarFusion/Executables/HmiExe</EXECUTABLE-REF>
+              <STATE-DEPENDENT-STARTUP-CONFIGS>
+                <STATE-DEPENDENT-STARTUP-CONFIG>
+                  <FUNCTION-GROUP-STATE-IREFS>
+                    <FUNCTION-GROUP-STATE-IREF>
+                      <CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF DEST="MODE-DECLARATION-GROUP-PROTOTYPE">/RadarFusion/Machines/InfotainmentEcu/MachineFG</CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF>
+                      <TARGET-MODE-DECLARATION-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/InfotainmentEcu_MachineFG/Running</TARGET-MODE-DECLARATION-REF>
+                    </FUNCTION-GROUP-STATE-IREF>
+                  </FUNCTION-GROUP-STATE-IREFS>
+                  <STARTUP-CONFIG-REF DEST="STARTUP-CONFIG">/RadarFusion/StartupConfigs/HmiProc_StartupConfig</STARTUP-CONFIG-REF>
+                </STATE-DEPENDENT-STARTUP-CONFIG>
+              </STATE-DEPENDENT-STARTUP-CONFIGS>
+            </PROCESS>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>Deployments</SHORT-NAME>
+          <ELEMENTS>
+            <SOMEIP-SERVICE-INTERFACE-DEPLOYMENT>
+              <SHORT-NAME>RadarServiceSomeip</SHORT-NAME>
+              <EVENT-DEPLOYMENTS>
+                <SOMEIP-EVENT-DEPLOYMENT>
+                  <SHORT-NAME>Objects</SHORT-NAME>
+                  <EVENT-REF DEST="VARIABLE-DATA-PROTOTYPE">/RadarFusion/ServiceInterfaces/RadarService/Objects</EVENT-REF>
+                  <EVENT-ID>32769</EVENT-ID>
+                  <TRANSPORT-PROTOCOL>UDP</TRANSPORT-PROTOCOL>
+                </SOMEIP-EVENT-DEPLOYMENT>
+              </EVENT-DEPLOYMENTS>
+              <FIELD-DEPLOYMENTS>
+                <SOMEIP-FIELD-DEPLOYMENT>
+                  <SHORT-NAME>Status</SHORT-NAME>
+                  <FIELD-REF DEST="FIELD">/RadarFusion/ServiceInterfaces/RadarService/Status</FIELD-REF>
+                  <GET>
+                    <SHORT-NAME>Status_Get</SHORT-NAME>
+                    <METHOD-ID>2</METHOD-ID>
+                    <TRANSPORT-PROTOCOL>TCP</TRANSPORT-PROTOCOL>
+                  </GET>
+                  <NOTIFIER>
+                    <SHORT-NAME>Status_Notifier</SHORT-NAME>
+                    <EVENT-ID>32770</EVENT-ID>
+                    <TRANSPORT-PROTOCOL>TCP</TRANSPORT-PROTOCOL>
+                  </NOTIFIER>
+                </SOMEIP-FIELD-DEPLOYMENT>
+              </FIELD-DEPLOYMENTS>
+              <METHOD-DEPLOYMENTS>
+                <SOMEIP-METHOD-DEPLOYMENT>
+                  <SHORT-NAME>Calibrate</SHORT-NAME>
+                  <METHOD-REF DEST="CLIENT-SERVER-OPERATION">/RadarFusion/ServiceInterfaces/RadarService/Calibrate</METHOD-REF>
+                  <METHOD-ID>1</METHOD-ID>
+                  <TRANSPORT-PROTOCOL>TCP</TRANSPORT-PROTOCOL>
+                </SOMEIP-METHOD-DEPLOYMENT>
+              </METHOD-DEPLOYMENTS>
+              <SERVICE-INTERFACE-REF DEST="SERVICE-INTERFACE">/RadarFusion/ServiceInterfaces/RadarService</SERVICE-INTERFACE-REF>
+              <EVENT-GROUPS>
+                <SOMEIP-EVENT-GROUP>
+                  <SHORT-NAME>ObjectsGroup</SHORT-NAME>
+                  <EVENT-GROUP-ID>1</EVENT-GROUP-ID>
+                  <EVENT-REFS>
+                    <EVENT-REF DEST="SOMEIP-EVENT-DEPLOYMENT">/RadarFusion/Deployments/RadarServiceSomeip/Objects</EVENT-REF>
+                  </EVENT-REFS>
+                </SOMEIP-EVENT-GROUP>
+                <SOMEIP-EVENT-GROUP>
+                  <SHORT-NAME>StatusGroup</SHORT-NAME>
+                  <EVENT-GROUP-ID>2</EVENT-GROUP-ID>
+                  <EVENT-REFS>
+                    <EVENT-REF DEST="SOMEIP-EVENT-DEPLOYMENT">/RadarFusion/Deployments/RadarServiceSomeip/Status/Status_Notifier</EVENT-REF>
+                  </EVENT-REFS>
+                </SOMEIP-EVENT-GROUP>
+              </EVENT-GROUPS>
+              <SERVICE-INTERFACE-ID>4353</SERVICE-INTERFACE-ID>
+              <SERVICE-INTERFACE-VERSION>
+                <MAJOR-VERSION>1</MAJOR-VERSION>
+                <MINOR-VERSION>0</MINOR-VERSION>
+              </SERVICE-INTERFACE-VERSION>
+            </SOMEIP-SERVICE-INTERFACE-DEPLOYMENT>
+            <SOMEIP-SERVICE-INTERFACE-DEPLOYMENT>
+              <SHORT-NAME>FusionServiceSomeip</SHORT-NAME>
+              <EVENT-DEPLOYMENTS>
+                <SOMEIP-EVENT-DEPLOYMENT>
+                  <SHORT-NAME>Tracks</SHORT-NAME>
+                  <EVENT-REF DEST="VARIABLE-DATA-PROTOTYPE">/RadarFusion/ServiceInterfaces/FusionService/Tracks</EVENT-REF>
+                  <EVENT-ID>32769</EVENT-ID>
+                  <TRANSPORT-PROTOCOL>UDP</TRANSPORT-PROTOCOL>
+                </SOMEIP-EVENT-DEPLOYMENT>
+              </EVENT-DEPLOYMENTS>
+              <FIELD-DEPLOYMENTS>
+                <SOMEIP-FIELD-DEPLOYMENT>
+                  <SHORT-NAME>DetectionRangeM</SHORT-NAME>
+                  <FIELD-REF DEST="FIELD">/RadarFusion/ServiceInterfaces/FusionService/DetectionRangeM</FIELD-REF>
+                  <GET>
+                    <SHORT-NAME>DetectionRangeM_Get</SHORT-NAME>
+                    <METHOD-ID>2</METHOD-ID>
+                    <TRANSPORT-PROTOCOL>TCP</TRANSPORT-PROTOCOL>
+                  </GET>
+                  <NOTIFIER>
+                    <SHORT-NAME>DetectionRangeM_Notifier</SHORT-NAME>
+                    <EVENT-ID>32770</EVENT-ID>
+                    <TRANSPORT-PROTOCOL>TCP</TRANSPORT-PROTOCOL>
+                  </NOTIFIER>
+                  <SET>
+                    <SHORT-NAME>DetectionRangeM_Set</SHORT-NAME>
+                    <METHOD-ID>3</METHOD-ID>
+                    <TRANSPORT-PROTOCOL>TCP</TRANSPORT-PROTOCOL>
+                  </SET>
+                </SOMEIP-FIELD-DEPLOYMENT>
+              </FIELD-DEPLOYMENTS>
+              <METHOD-DEPLOYMENTS>
+                <SOMEIP-METHOD-DEPLOYMENT>
+                  <SHORT-NAME>Reset</SHORT-NAME>
+                  <METHOD-REF DEST="CLIENT-SERVER-OPERATION">/RadarFusion/ServiceInterfaces/FusionService/Reset</METHOD-REF>
+                  <METHOD-ID>1</METHOD-ID>
+                  <TRANSPORT-PROTOCOL>TCP</TRANSPORT-PROTOCOL>
+                </SOMEIP-METHOD-DEPLOYMENT>
+              </METHOD-DEPLOYMENTS>
+              <SERVICE-INTERFACE-REF DEST="SERVICE-INTERFACE">/RadarFusion/ServiceInterfaces/FusionService</SERVICE-INTERFACE-REF>
+              <EVENT-GROUPS>
+                <SOMEIP-EVENT-GROUP>
+                  <SHORT-NAME>TracksGroup</SHORT-NAME>
+                  <EVENT-GROUP-ID>1</EVENT-GROUP-ID>
+                  <EVENT-REFS>
+                    <EVENT-REF DEST="SOMEIP-EVENT-DEPLOYMENT">/RadarFusion/Deployments/FusionServiceSomeip/Tracks</EVENT-REF>
+                    <EVENT-REF DEST="SOMEIP-EVENT-DEPLOYMENT">/RadarFusion/Deployments/FusionServiceSomeip/DetectionRangeM/DetectionRangeM_Notifier</EVENT-REF>
+                  </EVENT-REFS>
+                </SOMEIP-EVENT-GROUP>
+              </EVENT-GROUPS>
+              <SERVICE-INTERFACE-ID>4354</SERVICE-INTERFACE-ID>
+              <SERVICE-INTERFACE-VERSION>
+                <MAJOR-VERSION>1</MAJOR-VERSION>
+                <MINOR-VERSION>0</MINOR-VERSION>
+              </SERVICE-INTERFACE-VERSION>
+            </SOMEIP-SERVICE-INTERFACE-DEPLOYMENT>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>ServiceInstances</SHORT-NAME>
+          <ELEMENTS>
+            <PROVIDED-SOMEIP-SERVICE-INSTANCE>
+              <SHORT-NAME>RadarFrontProvided</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.ServiceInstance">
+                    <SD GID="endpointRef">eth0</SD>
+                    <SD GID="udpPort">30501</SD>
+                    <SD GID="tcpPort">30502</SD>
+                    <SD GID="sdTtlS">3</SD>
+                    <SD GID="sdCyclicOfferMs">1000</SD>
+                    <SD GID="sdInitialDelayMinMs">10</SD>
+                    <SD GID="sdInitialDelayMaxMs">100</SD>
+                    <SD GID="e2eProfile">PROFILE_04</SD>
+                    <SD GID="secureChannel">NONE</SD>
+                    <SD GID="crossesTrustBoundary">false</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <SERVICE-INTERFACE-DEPLOYMENT-REF DEST="SOMEIP-SERVICE-INTERFACE-DEPLOYMENT">/RadarFusion/Deployments/RadarServiceSomeip</SERVICE-INTERFACE-DEPLOYMENT-REF>
+              <SERVICE-INSTANCE-ID>1</SERVICE-INSTANCE-ID>
+            </PROVIDED-SOMEIP-SERVICE-INSTANCE>
+            <REQUIRED-SOMEIP-SERVICE-INSTANCE>
+              <SHORT-NAME>RadarFrontRequired</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.ServiceInstance">
+                    <SD GID="endpointRef">eth0</SD>
+                    <SD GID="udpPort">0</SD>
+                    <SD GID="tcpPort">0</SD>
+                    <SD GID="sdTtlS">3</SD>
+                    <SD GID="sdCyclicOfferMs">1000</SD>
+                    <SD GID="sdInitialDelayMinMs">10</SD>
+                    <SD GID="sdInitialDelayMaxMs">100</SD>
+                    <SD GID="e2eProfile">PROFILE_04</SD>
+                    <SD GID="secureChannel">NONE</SD>
+                    <SD GID="crossesTrustBoundary">false</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <SERVICE-INTERFACE-DEPLOYMENT-REF DEST="SOMEIP-SERVICE-INTERFACE-DEPLOYMENT">/RadarFusion/Deployments/RadarServiceSomeip</SERVICE-INTERFACE-DEPLOYMENT-REF>
+              <REQUIRED-SERVICE-INSTANCE-ID>1</REQUIRED-SERVICE-INSTANCE-ID>
+            </REQUIRED-SOMEIP-SERVICE-INSTANCE>
+            <PROVIDED-SOMEIP-SERVICE-INSTANCE>
+              <SHORT-NAME>FusionProvided</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.ServiceInstance">
+                    <SD GID="endpointRef">eth0</SD>
+                    <SD GID="udpPort">30511</SD>
+                    <SD GID="tcpPort">30512</SD>
+                    <SD GID="sdTtlS">3</SD>
+                    <SD GID="sdCyclicOfferMs">1000</SD>
+                    <SD GID="sdInitialDelayMinMs">10</SD>
+                    <SD GID="sdInitialDelayMaxMs">100</SD>
+                    <SD GID="e2eProfile">PROFILE_04</SD>
+                    <SD GID="secureChannel">TLS</SD>
+                    <SD GID="crossesTrustBoundary">true</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <SERVICE-INTERFACE-DEPLOYMENT-REF DEST="SOMEIP-SERVICE-INTERFACE-DEPLOYMENT">/RadarFusion/Deployments/FusionServiceSomeip</SERVICE-INTERFACE-DEPLOYMENT-REF>
+              <SERVICE-INSTANCE-ID>1</SERVICE-INSTANCE-ID>
+            </PROVIDED-SOMEIP-SERVICE-INSTANCE>
+            <REQUIRED-SOMEIP-SERVICE-INSTANCE>
+              <SHORT-NAME>FusionRequiredHmi</SHORT-NAME>
+              <ADMIN-DATA>
+                <SDGS>
+                  <SDG GID="AraConfig.ServiceInstance">
+                    <SD GID="endpointRef">eth0</SD>
+                    <SD GID="udpPort">0</SD>
+                    <SD GID="tcpPort">0</SD>
+                    <SD GID="sdTtlS">3</SD>
+                    <SD GID="sdCyclicOfferMs">1000</SD>
+                    <SD GID="sdInitialDelayMinMs">10</SD>
+                    <SD GID="sdInitialDelayMaxMs">100</SD>
+                    <SD GID="e2eProfile">PROFILE_04</SD>
+                    <SD GID="secureChannel">TLS</SD>
+                    <SD GID="crossesTrustBoundary">true</SD>
+                  </SDG>
+                </SDGS>
+              </ADMIN-DATA>
+              <SERVICE-INTERFACE-DEPLOYMENT-REF DEST="SOMEIP-SERVICE-INTERFACE-DEPLOYMENT">/RadarFusion/Deployments/FusionServiceSomeip</SERVICE-INTERFACE-DEPLOYMENT-REF>
+              <REQUIRED-SERVICE-INSTANCE-ID>1</REQUIRED-SERVICE-INSTANCE-ID>
+            </REQUIRED-SOMEIP-SERVICE-INSTANCE>
+            <SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING>
+              <SHORT-NAME>RadarFrontProvided_PortMapping</SHORT-NAME>
+              <PORT-PROTOTYPE-IREF>
+                <CONTEXT-ROOT-SW-COMPONENT-PROTOTYPE-REF DEST="ROOT-SW-COMPONENT-PROTOTYPE">/RadarFusion/Executables/RadarFrontExe/RadarFrontSwc</CONTEXT-ROOT-SW-COMPONENT-PROTOTYPE-REF>
+                <TARGET-PORT-PROTOTYPE-REF DEST="P-PORT-PROTOTYPE">/RadarFusion/Components/RadarFrontSwc/RadarOut</TARGET-PORT-PROTOTYPE-REF>
+              </PORT-PROTOTYPE-IREF>
+              <PROCESS-REF DEST="PROCESS">/RadarFusion/Processes/RadarProc</PROCESS-REF>
+              <SERVICE-INSTANCE-REF DEST="PROVIDED-SOMEIP-SERVICE-INSTANCE">/RadarFusion/ServiceInstances/RadarFrontProvided</SERVICE-INSTANCE-REF>
+            </SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING>
+            <SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING>
+              <SHORT-NAME>RadarFrontRequired_PortMapping</SHORT-NAME>
+              <PORT-PROTOTYPE-IREF>
+                <CONTEXT-ROOT-SW-COMPONENT-PROTOTYPE-REF DEST="ROOT-SW-COMPONENT-PROTOTYPE">/RadarFusion/Executables/FusionExe/FusionSwc</CONTEXT-ROOT-SW-COMPONENT-PROTOTYPE-REF>
+                <TARGET-PORT-PROTOTYPE-REF DEST="R-PORT-PROTOTYPE">/RadarFusion/Components/FusionSwc/RadarIn</TARGET-PORT-PROTOTYPE-REF>
+              </PORT-PROTOTYPE-IREF>
+              <PROCESS-REF DEST="PROCESS">/RadarFusion/Processes/FusionProc</PROCESS-REF>
+              <SERVICE-INSTANCE-REF DEST="REQUIRED-SOMEIP-SERVICE-INSTANCE">/RadarFusion/ServiceInstances/RadarFrontRequired</SERVICE-INSTANCE-REF>
+            </SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING>
+            <SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING>
+              <SHORT-NAME>FusionProvided_PortMapping</SHORT-NAME>
+              <PORT-PROTOTYPE-IREF>
+                <CONTEXT-ROOT-SW-COMPONENT-PROTOTYPE-REF DEST="ROOT-SW-COMPONENT-PROTOTYPE">/RadarFusion/Executables/FusionExe/FusionSwc</CONTEXT-ROOT-SW-COMPONENT-PROTOTYPE-REF>
+                <TARGET-PORT-PROTOTYPE-REF DEST="P-PORT-PROTOTYPE">/RadarFusion/Components/FusionSwc/FusionOut</TARGET-PORT-PROTOTYPE-REF>
+              </PORT-PROTOTYPE-IREF>
+              <PROCESS-REF DEST="PROCESS">/RadarFusion/Processes/FusionProc</PROCESS-REF>
+              <SERVICE-INSTANCE-REF DEST="PROVIDED-SOMEIP-SERVICE-INSTANCE">/RadarFusion/ServiceInstances/FusionProvided</SERVICE-INSTANCE-REF>
+            </SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING>
+            <SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING>
+              <SHORT-NAME>FusionRequiredHmi_PortMapping</SHORT-NAME>
+              <PORT-PROTOTYPE-IREF>
+                <CONTEXT-ROOT-SW-COMPONENT-PROTOTYPE-REF DEST="ROOT-SW-COMPONENT-PROTOTYPE">/RadarFusion/Executables/HmiExe/HmiSwc</CONTEXT-ROOT-SW-COMPONENT-PROTOTYPE-REF>
+                <TARGET-PORT-PROTOTYPE-REF DEST="R-PORT-PROTOTYPE">/RadarFusion/Components/HmiSwc/FusionIn</TARGET-PORT-PROTOTYPE-REF>
+              </PORT-PROTOTYPE-IREF>
+              <PROCESS-REF DEST="PROCESS">/RadarFusion/Processes/HmiProc</PROCESS-REF>
+              <SERVICE-INSTANCE-REF DEST="REQUIRED-SOMEIP-SERVICE-INSTANCE">/RadarFusion/ServiceInstances/FusionRequiredHmi</SERVICE-INSTANCE-REF>
+            </SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>PlatformModules</SHORT-NAME>
+          <ADMIN-DATA>
+            <SDGS>
+              <SDG GID="AraConfig.LogConfig">
+                <SDG-CAPTION>
+                  <SHORT-NAME>RadarProc_Log</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">RadarProc</SD>
+                <SD GID="appId">RADR</SD>
+                <SD GID="defaultLevel">WARN</SD>
+                <SD GID="sinks">CONSOLE</SD>
+                <SD GID="filePath"/>
+              </SDG>
+              <SDG GID="AraConfig.LogConfig">
+                <SDG-CAPTION>
+                  <SHORT-NAME>FusionProc_Log</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">FusionProc</SD>
+                <SD GID="appId">FUSN</SD>
+                <SD GID="defaultLevel">WARN</SD>
+                <SD GID="sinks">CONSOLE</SD>
+                <SD GID="filePath"/>
+              </SDG>
+              <SDG GID="AraConfig.LogConfig">
+                <SDG-CAPTION>
+                  <SHORT-NAME>HmiProc_Log</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">HmiProc</SD>
+                <SD GID="appId">HMI1</SD>
+                <SD GID="defaultLevel">WARN</SD>
+                <SD GID="sinks">CONSOLE</SD>
+                <SD GID="filePath"/>
+              </SDG>
+              <SDG GID="AraConfig.PersistencyStorage">
+                <SDG-CAPTION>
+                  <SHORT-NAME>FusionCalibration</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">FusionProc</SD>
+                <SD GID="kind">KEY_VALUE</SD>
+                <SD GID="uri">/var/ara/per/fusion_calibration</SD>
+                <SD GID="maxSizeKb">64</SD>
+                <SD GID="redundancy">CRC</SD>
+                <SD GID="encrypted">false</SD>
+                <SD GID="holdsSafetyData">true</SD>
+                <SD GID="holdsConfidentialData">false</SD>
+              </SDG>
+              <SDG GID="AraConfig.PhmSupervision">
+                <SDG-CAPTION>
+                  <SHORT-NAME>RadarProc_Alive</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">RadarProc</SD>
+                <SD GID="kind">ALIVE</SD>
+                <SD GID="referenceCycleMs">50</SD>
+                <SD GID="expectedIndications">1</SD>
+                <SD GID="minMargin">0</SD>
+                <SD GID="maxMargin">0</SD>
+                <SD GID="deadlineMinMs">0</SD>
+                <SD GID="deadlineMaxMs">0</SD>
+                <SD GID="failedCyclesTolerance">2</SD>
+                <SD GID="recoveryAction">RESTART_PROCESS</SD>
+                <SD GID="recoveryFunctionGroup"/>
+                <SD GID="recoveryState"/>
+              </SDG>
+              <SDG GID="AraConfig.PhmSupervision">
+                <SDG-CAPTION>
+                  <SHORT-NAME>FusionProc_Alive</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">FusionProc</SD>
+                <SD GID="kind">ALIVE</SD>
+                <SD GID="referenceCycleMs">50</SD>
+                <SD GID="expectedIndications">1</SD>
+                <SD GID="minMargin">0</SD>
+                <SD GID="maxMargin">0</SD>
+                <SD GID="deadlineMinMs">0</SD>
+                <SD GID="deadlineMaxMs">0</SD>
+                <SD GID="failedCyclesTolerance">2</SD>
+                <SD GID="recoveryAction">RESTART_PROCESS</SD>
+                <SD GID="recoveryFunctionGroup"/>
+                <SD GID="recoveryState"/>
+              </SDG>
+              <SDG GID="AraConfig.CryptoKeySlot">
+                <SDG-CAPTION>
+                  <SHORT-NAME>FusionTlsKey</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">FusionProc</SD>
+                <SD GID="algorithm">ECDSA-P256</SD>
+                <SD GID="keyLengthBits">256</SD>
+                <SD GID="exportable">false</SD>
+                <SD GID="hardwareBacked">true</SD>
+              </SDG>
+              <SDG GID="AraConfig.CryptoKeySlot">
+                <SDG-CAPTION>
+                  <SHORT-NAME>HmiTlsKey</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">HmiProc</SD>
+                <SD GID="algorithm">ECDSA-P256</SD>
+                <SD GID="keyLengthBits">256</SD>
+                <SD GID="exportable">false</SD>
+                <SD GID="hardwareBacked">true</SD>
+              </SDG>
+              <SDG GID="AraConfig.IamGrant">
+                <SDG-CAPTION>
+                  <SHORT-NAME>RadarProc_COM_OFFER_RadarFrontProvided</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">RadarProc</SD>
+                <SD GID="kind">COM_OFFER</SD>
+                <SD GID="targetRef">RadarFrontProvided</SD>
+              </SDG>
+              <SDG GID="AraConfig.IamGrant">
+                <SDG-CAPTION>
+                  <SHORT-NAME>FusionProc_COM_FIND_RadarFrontRequired</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">FusionProc</SD>
+                <SD GID="kind">COM_FIND</SD>
+                <SD GID="targetRef">RadarFrontRequired</SD>
+              </SDG>
+              <SDG GID="AraConfig.IamGrant">
+                <SDG-CAPTION>
+                  <SHORT-NAME>FusionProc_COM_OFFER_FusionProvided</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">FusionProc</SD>
+                <SD GID="kind">COM_OFFER</SD>
+                <SD GID="targetRef">FusionProvided</SD>
+              </SDG>
+              <SDG GID="AraConfig.IamGrant">
+                <SDG-CAPTION>
+                  <SHORT-NAME>HmiProc_COM_FIND_FusionRequiredHmi</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">HmiProc</SD>
+                <SD GID="kind">COM_FIND</SD>
+                <SD GID="targetRef">FusionRequiredHmi</SD>
+              </SDG>
+              <SDG GID="AraConfig.IamGrant">
+                <SDG-CAPTION>
+                  <SHORT-NAME>FusionProc_CRYPTO_KEY_FusionTlsKey</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">FusionProc</SD>
+                <SD GID="kind">CRYPTO_KEY</SD>
+                <SD GID="targetRef">FusionTlsKey</SD>
+              </SDG>
+              <SDG GID="AraConfig.IamGrant">
+                <SDG-CAPTION>
+                  <SHORT-NAME>HmiProc_CRYPTO_KEY_HmiTlsKey</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">HmiProc</SD>
+                <SD GID="kind">CRYPTO_KEY</SD>
+                <SD GID="targetRef">HmiTlsKey</SD>
+              </SDG>
+              <SDG GID="AraConfig.IamGrant">
+                <SDG-CAPTION>
+                  <SHORT-NAME>FusionProc_PERSISTENCY_FusionCalibration</SHORT-NAME>
+                </SDG-CAPTION>
+                <SD GID="processRef">FusionProc</SD>
+                <SD GID="kind">PERSISTENCY</SD>
+                <SD GID="targetRef">FusionCalibration</SD>
+              </SDG>
+            </SDGS>
+          </ADMIN-DATA>
+        </AR-PACKAGE>
+      </AR-PACKAGES>
+    </AR-PACKAGE>
+  </AR-PACKAGES>
+</AUTOSAR>

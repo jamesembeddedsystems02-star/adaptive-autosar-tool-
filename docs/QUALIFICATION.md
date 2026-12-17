@@ -1,0 +1,59 @@
+# Using AraConfig in an ISO 26262 / ISO/SAE 21434 project
+
+AraConfig generates code and configuration that go into the product, so you
+have to classify and qualify it under ISO 26262-8 clause 11 before you rely
+on its output. This page lists what the tool already provides as evidence
+and what your project still has to produce.
+
+## What the tool provides
+
+| Evidence | Where |
+|---|---|
+| Deterministic output: the same model always gives byte-identical files | `GeneratorTest.outputIsDeterministic` |
+| A SHA-256 per generated file, plus tool version and model release | `generation_log.json` in every output directory |
+| Generation is refused while validation has errors | `Generators.generate`, `GeneratorTest.refusesInvalidModel` |
+| Lossless ARXML round trip | `ArxmlTest.roundTripIsLossless` |
+| A unit test suite generated for every service interface (offer/find, every event, method and field, error paths) | `test/<Interface>_test.cpp` |
+| Generated code compiles with `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror -fno-exceptions` | `test.sh` |
+| clang-tidy (bugprone, cert, cppcoreguidelines, hicpp, misc, performance) is clean on generated headers; one documented deviation in the application template | see below |
+| Untrusted ARXML is parsed with DTDs and external entities disabled | `ArxmlTest.rejectsExternalEntities` |
+
+## What your project still has to do
+
+1. **Tool classification (TI/TD → TCL).** A generator without independent
+   verification of its output is usually TI2. TD depends on your
+   verification: the generated unit tests, integration tests and a
+   qualified MISRA checker raise detection.
+2. **Qualification method** for the TCL you reach. For TCL2/TCL3 that
+   usually means "validation of the software tool" (clause 11.4.9). Extend
+   the test suites in `tests/` with your own use cases, and keep the
+   results under configuration management.
+3. **MISRA C++:2023 / AUTOSAR C++14 compliance.** The generator follows the
+   rules that apply to generated code: fixed-width types, no exceptions, no
+   macros other than include guards, `final` classes, explicit
+   constructors, deleted copy operations, braces on every block. A
+   compliance claim still needs a qualified checker (Helix QAC, Parasoft,
+   Polyspace, ...) and your deviation records. Public members for events,
+   fields and methods are required by the ara::com API and need a
+   project-level deviation.
+4. **ARXML schema validation** against the AUTOSAR XSD for your release
+   (`AUTOSAR_00051.xsd` for R22-11). The schemas are distributed by AUTOSAR
+   to its partners and are not bundled here.
+5. **Target binding.** The bundled `runtime/` is an in-process loopback
+   implementation of the ara::com API for host unit tests and simulation.
+   On the ECU, build the same application code against your platform's
+   ara::com (for example MICROSAR Adaptive) with its SOME/IP and E2E
+   implementation.
+
+## Known limitations of 0.1.0
+
+- The Eclipse UI bundles aren't included yet: this workspace couldn't reach
+  the Eclipse p2 repositories. The headless core and CLI are complete.
+- Log and Trace, Persistency, PHM, Crypto and IAM settings are stored as
+  AUTOSAR SDGs on the `PlatformModules` package rather than as native
+  AUTOSAR elements. They survive a round trip through other tools, but
+  those tools won't interpret them.
+- Diagnostics (ara::diag) and Update and Configuration Management are not
+  modelled yet.
+- `MethodCallProcessingMode::kPoll` is accepted, but the loopback binding
+  always dispatches in event mode.
