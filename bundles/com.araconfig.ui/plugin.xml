@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension point="org.eclipse.ui.editors">
+      <editor id="com.araconfig.ui.arxmlEditor"
+            name="AraConfig Model Editor"
+            extensions="arxml"
+            default="true"
+            class="com.araconfig.ui.ArxmlEditor"/>
+   </extension>
+   <extension point="org.eclipse.ui.views">
+      <category id="com.araconfig.ui.category" name="AraConfig"/>
+      <view id="com.araconfig.ui.validationView"
+            name="AraConfig Validation"
+            category="com.araconfig.ui.category"
+            class="com.araconfig.ui.ValidationView"/>
+   </extension>
+   <extension point="org.eclipse.ui.perspectives">
+      <perspective id="com.araconfig.ui.perspective"
+            name="AraConfig"
+            class="com.araconfig.ui.AraConfigPerspective"/>
+   </extension>
+   <extension point="org.eclipse.ui.commands">
+      <category id="com.araconfig.ui.commands" name="AraConfig"/>
+      <command id="com.araconfig.ui.validate" categoryId="com.araconfig.ui.commands" name="Validate"
+            description="Validate the AraConfig project in the active editor"/>
+      <command id="com.araconfig.ui.generate" categoryId="com.araconfig.ui.commands" name="Generate..."
+            description="Generate code and configuration for the AraConfig project in the active editor"/>
+      <command id="com.araconfig.ui.newSample" categoryId="com.araconfig.ui.commands" name="New Sample Project..."
+            description="Create the radar-fusion sample project and open it"/>
+   </extension>
+   <extension point="org.eclipse.ui.handlers">
+      <handler commandId="com.araconfig.ui.validate" class="com.araconfig.ui.ValidateHandler"/>
+      <handler commandId="com.araconfig.ui.generate" class="com.araconfig.ui.GenerateHandler"/>
+      <handler commandId="com.araconfig.ui.newSample" class="com.araconfig.ui.NewSampleHandler"/>
+   </extension>
+   <extension point="org.eclipse.ui.bindings">
+      <key commandId="com.araconfig.ui.validate" sequence="F8"
+            schemeId="org.eclipse.ui.defaultAcceleratorConfiguration" contextId="org.eclipse.ui.contexts.window"/>
+      <key commandId="com.araconfig.ui.generate" sequence="M2+F8"
+            schemeId="org.eclipse.ui.defaultAcceleratorConfiguration" contextId="org.eclipse.ui.contexts.window"/>
+   </extension>
+   <extension point="org.eclipse.ui.menus">
+      <menuContribution locationURI="menu:org.eclipse.ui.main.menu?after=additions">
+         <menu id="com.araconfig.ui.menu" label="AraConfig">
+            <command commandId="com.araconfig.ui.newSample" style="push"/>
+            <separator name="araconfig.run" visible="true"/>
+            <command commandId="com.araconfig.ui.validate" style="push"/>
+            <command commandId="com.araconfig.ui.generate" style="push"/>
+         </menu>
+      </menuContribution>
+      <menuContribution locationURI="toolbar:org.eclipse.ui.main.toolbar?after=additions">
+         <toolbar id="com.araconfig.ui.toolbar">
+            <command commandId="com.araconfig.ui.validate" label="Validate" tooltip="Validate (F8)" style="push"/>
+            <command commandId="com.araconfig.ui.generate" label="Generate" tooltip="Generate (Shift+F8)" style="push"/>
+         </toolbar>
+      </menuContribution>
+   </extension>
+</plugin>
