@@ -55,3 +55,17 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0t64
       - name: Build and test
         run: xvfb-run -a mvn -B verify
+      - name: Packaged application smoke test (Linux)
+        run: |
+          set -e
+          ls releng/com.araconfig.product/target/products/
+          rm -rf /tmp/app && mkdir -p /tmp/app
+          unzip -q releng/com.araconfig.product/target/products/araconfig-desktop-*-linux.gtk.x86_64.zip -d /tmp/app
+          xvfb-run -a timeout 300 /tmp/app/araconfig/araconfig -nosplash -consoleLog -data /tmp/ws \
+            -vmargs -Daraconfig.smoke=/tmp/smoke.txt || true
+          echo "smoke result:"; cat /tmp/smoke.txt
+          grep -q "^OK " /tmp/smoke.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: araconfig-desktop
+          path: releng/com.araconfig.product/target/products/*.zip

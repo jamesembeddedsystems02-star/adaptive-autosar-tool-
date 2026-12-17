@@ -56,4 +56,14 @@
          </toolbar>
       </menuContribution>
    </extension>
+   <extension id="product" point="org.eclipse.core.runtime.products">
+      <product application="org.eclipse.ui.ide.workbench" name="AraConfig">
+         <property name="appName" value="AraConfig"/>
+         <property name="preferenceCustomization" value="plugin_customization.ini"/>
+         <property name="aboutText" value="AraConfig - Adaptive AUTOSAR configuration tool chain"/>
+      </product>
+   </extension>
+   <extension point="org.eclipse.ui.startup">
+      <startup class="com.araconfig.ui.SmokeStartup"/>
+   </extension>
 </plugin>

@@ -26,6 +26,7 @@
     <module>tests/com.araconfig.ui.tests</module>
     <module>releng/com.araconfig.target</module>
     <module>releng/com.araconfig.feature</module>
+    <module>releng/com.araconfig.product</module>
   </modules>
 
   <build>
