@@ -85,6 +85,30 @@ public class ArxmlTest {
         }
     }
 
+    @Test
+    public void endpointsLiveInEthernetClusterAndMachineDesign() {
+        String xml = write(Samples.radarFusion());
+        assertTrue(xml.contains("<ETHERNET-PHYSICAL-CHANNEL>"));
+        assertTrue(xml.contains("<STARTUP-CONFIG-SET>"));
+        assertTrue(xml.contains("/RadarFusion/Network/EthernetCluster/EthernetChannel/AdasEcu_eth0"));
+        assertTrue(xml.contains("<MACHINE-DESIGN-REF DEST=\"MACHINE-DESIGN\">"));
+        Project p = read(xml);
+        assertEquals("eth0", p.machines.get(0).endpoints.get(0).name);
+        assertEquals("192.168.10.20", p.machines.get(1).endpoints.get(0).ipAddress);
+    }
+
+    @Test
+    public void unsupportedElementsAreReportedNotSilentlyDropped() throws Exception {
+        String xml = write(Samples.radarFusion()).replace("<ELEMENTS>",
+                "<ELEMENTS><DDS-SERVICE-INTERFACE-DEPLOYMENT><SHORT-NAME>X</SHORT-NAME></DDS-SERVICE-INTERFACE-DEPLOYMENT>");
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("arxml");
+        java.nio.file.Files.writeString(dir.resolve("a.arxml"), xml);
+        ArxmlReader.Import imp = ArxmlReader.importFiles(dir);
+        assertEquals(1, imp.files().size());
+        assertTrue(imp.warnings().toString(), imp.warnings().stream()
+                .anyMatch(w -> w.contains("DDS-SERVICE-INTERFACE-DEPLOYMENT") && w.contains("not imported")));
+    }
+
     @Test(expected = ArxmlException.class)
     public void rejectsNonAutosarRoot() {
         read("<?xml version=\"1.0\"?><project/>");

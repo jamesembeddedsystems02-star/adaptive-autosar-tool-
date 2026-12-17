@@ -94,26 +94,159 @@ public final class ArxmlReader {
         this.p = project;
     }
 
+    /** Elements AraConfig models; anything else found in ELEMENTS is reported as not imported. */
+    private static final java.util.Set<String> HANDLED = java.util.Set.of(
+            "STD-CPP-IMPLEMENTATION-DATA-TYPE", "SERVICE-INTERFACE", "ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE",
+            "EXECUTABLE", "MODE-DECLARATION-GROUP", "MACHINE", "MACHINE-DESIGN", "ETHERNET-CLUSTER",
+            "NETWORK-ENDPOINT", "STARTUP-CONFIG-SET", "STARTUP-CONFIG", "PROCESS-TO-MACHINE-MAPPING-SET", "PROCESS",
+            "SOMEIP-SERVICE-INTERFACE-DEPLOYMENT", "PROVIDED-SOMEIP-SERVICE-INSTANCE",
+            "REQUIRED-SOMEIP-SERVICE-INSTANCE", "SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING");
+
+    /**
+     * Resource budget of an import. ARXML from suppliers is untrusted input,
+     * so size, element count and nesting depth are checked by a streaming
+     * pre-scan before any DOM is built.
+     *
+     * @param maxFileBytes largest single file
+     * @param maxFiles     most files in one import
+     * @param maxDepth     deepest element nesting
+     * @param maxElements  most elements over all files
+     * @param cancelled    polled between files and during the scan (GUI cancel button)
+     */
+    public record Limits(long maxFileBytes, int maxFiles, int maxDepth, long maxElements,
+            java.util.function.BooleanSupplier cancelled) {
+
+        /** Defaults, overridable with system properties {@code araconfig.import.*}. */
+        public static Limits defaults() {
+            return new Limits(Long.getLong("araconfig.import.maxFileBytes", 512L << 20),
+                    Integer.getInteger("araconfig.import.maxFiles", 10_000),
+                    Integer.getInteger("araconfig.import.maxDepth", 256),
+                    Long.getLong("araconfig.import.maxElements", 20_000_000L), () -> false);
+        }
+    }
+
+    /** Result of an import: the project and everything that was not imported cleanly. */
+    public record Import(Project project, List<String> warnings, List<Path> files) {
+    }
+
     /** Reads one or more ARXML files into a new project. */
     public static Project read(Path... files) {
-        Project project = new Project();
-        ArxmlReader r = new ArxmlReader(project);
-        boolean first = true;
+        return importFiles(files).project();
+    }
+
+    /**
+     * Reads ARXML files and/or project folders (all {@code *.arxml} below a
+     * folder, in sorted order) into one project, collecting import warnings.
+     */
+    public static Import importFiles(Path... inputs) {
+        return importFiles(Limits.defaults(), inputs);
+    }
+
+    /** As {@link #importFiles(Path...)} with an explicit resource budget. */
+    public static Import importFiles(Limits limits, Path... inputs) {
+        List<Path> files = new ArrayList<>();
+        for (Path in : inputs) {
+            if (Files.isDirectory(in)) {
+                try (java.util.stream.Stream<Path> s = Files.walk(in)) {
+                    s.filter(f -> f.toString().toLowerCase(Locale.ROOT).endsWith(".arxml")).sorted()
+                            .forEach(files::add);
+                } catch (IOException e) {
+                    throw new ArxmlException("Cannot list " + in + ": " + e.getMessage(), e);
+                }
+            } else {
+                files.add(in);
+            }
+        }
+        if (files.isEmpty()) {
+            throw new ArxmlException("No ARXML files found in " + java.util.Arrays.toString(inputs));
+        }
+        if (files.size() > limits.maxFiles()) {
+            throw new ArxmlException("Import limit exceeded: " + files.size() + " files (max " + limits.maxFiles() + ")");
+        }
+        long[] elements = {0L};
+        List<Document> docs = new ArrayList<>();
         for (Path f : files) {
-            try (InputStream in = Files.newInputStream(f)) {
-                r.merge(parse(in), first);
+            if (limits.cancelled().getAsBoolean()) {
+                throw new ArxmlException("Import cancelled");
+            }
+            try {
+                long size = Files.size(f);
+                if (size > limits.maxFileBytes()) {
+                    throw new ArxmlException("Import limit exceeded: " + f + " is " + size + " bytes (max "
+                            + limits.maxFileBytes() + ")");
+                }
+                try (InputStream in = Files.newInputStream(f)) {
+                    scan(in, f, limits, elements);
+                }
+                try (InputStream in = Files.newInputStream(f)) {
+                    docs.add(parse(in));
+                }
             } catch (IOException e) {
                 throw new ArxmlException("Cannot read " + f + ": " + e.getMessage(), e);
+            } catch (ArxmlException e) {
+                throw e.getMessage().startsWith("Invalid ARXML") ? new ArxmlException(f + ": " + e.getMessage(), e) : e;
             }
+        }
+        Project project = new Project();
+        ArxmlReader r = new ArxmlReader(project);
+        r.index(docs);
+        boolean first = true;
+        for (Document d : docs) {
+            r.merge(d, first);
             first = false;
         }
-        return project;
+        return new Import(project, List.copyOf(r.warnings), List.copyOf(files));
     }
 
     public static Project read(InputStream in) {
         Project project = new Project();
-        new ArxmlReader(project).merge(parse(in), true);
+        Document doc = parse(in);
+        ArxmlReader r = new ArxmlReader(project);
+        r.index(List.of(doc));
+        r.merge(doc, true);
         return project;
+    }
+
+    /** Streaming pre-scan: enforces depth and element budgets without building a tree. */
+    private static void scan(InputStream in, Path f, Limits limits, long[] elements) {
+        javax.xml.stream.XMLInputFactory xf = javax.xml.stream.XMLInputFactory.newFactory();
+        xf.setProperty(javax.xml.stream.XMLInputFactory.SUPPORT_DTD, false);
+        xf.setProperty(javax.xml.stream.XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        javax.xml.stream.XMLStreamReader x = null;
+        try {
+            x = xf.createXMLStreamReader(in);
+            int depth = 0;
+            while (x.hasNext()) {
+                int ev = x.next();
+                if (ev == javax.xml.stream.XMLStreamConstants.START_ELEMENT) {
+                    depth++;
+                    elements[0]++;
+                    if (depth > limits.maxDepth()) {
+                        throw new ArxmlException("Import limit exceeded: " + f + " nests deeper than "
+                                + limits.maxDepth() + " elements");
+                    }
+                    if (elements[0] > limits.maxElements()) {
+                        throw new ArxmlException("Import limit exceeded: more than " + limits.maxElements()
+                                + " elements");
+                    }
+                    if ((elements[0] & 0xFFFF) == 0 && limits.cancelled().getAsBoolean()) {
+                        throw new ArxmlException("Import cancelled");
+                    }
+                } else if (ev == javax.xml.stream.XMLStreamConstants.END_ELEMENT) {
+                    depth--;
+                }
+            }
+        } catch (javax.xml.stream.XMLStreamException e) {
+            throw new ArxmlException("Invalid ARXML: " + e.getMessage(), e);
+        } finally {
+            if (x != null) {
+                try {
+                    x.close();
+                } catch (javax.xml.stream.XMLStreamException ignored) {
+                    // nothing to release beyond the stream, which the caller closes
+                }
+            }
+        }
     }
 
     static Document parse(InputStream in) {
@@ -121,6 +254,7 @@ public final class ArxmlReader {
             DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
             f.setNamespaceAware(true);
             f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             f.setFeature("http://xml.org/sax/features/external-general-entities", false);
             f.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
             f.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
@@ -194,8 +328,107 @@ public final class ArxmlReader {
         return s.substring(s.lastIndexOf('/') + 1);
     }
 
-    private static String refLast(Element parent, String tag) {
-        return last(txt(parent, tag, ""));
+    /** Absolute AUTOSAR path to element, over all files of the import. */
+    private final Map<String, Element> byPath = new HashMap<>();
+    private final Map<Element, String> pathOf = new java.util.IdentityHashMap<>();
+    private final java.util.Set<String> reportedRefs = new java.util.HashSet<>();
+
+    /** Role elements whose XML tag differs from their meta-class (DEST) name. */
+    private static final Map<String, String> ROLE_TYPES = Map.of(
+            "NOTIFIER", "SOMEIP-EVENT-DEPLOYMENT", "GET", "SOMEIP-METHOD-DEPLOYMENT",
+            "SET", "SOMEIP-METHOD-DEPLOYMENT");
+
+    /**
+     * Builds the path index of all documents and rejects element types whose
+     * short-names would collide in the flat model ({@code /A/X} and {@code /B/X}).
+     */
+    void index(List<Document> docs) {
+        for (Document d : docs) {
+            indexChildren(d.getDocumentElement(), "");
+        }
+        Map<String, String> seen = new HashMap<>();
+        for (Map.Entry<String, Element> e : byPath.entrySet()) {
+            String tag = Sdg.local(e.getValue());
+            if (!HANDLED.contains(tag) || !isPackageElement(e.getValue())) {
+                continue;
+            }
+            String key = tag + "|" + name(e.getValue());
+            String other = seen.put(key, e.getKey());
+            if (other != null && !other.equals(e.getKey())) {
+                String a = other.compareTo(e.getKey()) < 0 ? other : e.getKey();
+                String b = other.compareTo(e.getKey()) < 0 ? e.getKey() : other;
+                throw new ArxmlException("Ambiguous short-name '" + name(e.getValue()) + "' for " + tag + ": " + a
+                        + " and " + b + ". AraConfig needs unique short-names per element type; rename one.");
+            }
+        }
+    }
+
+    private static boolean isPackageElement(Element e) {
+        Node parent = e.getParentNode();
+        return parent instanceof Element && "ELEMENTS".equals(Sdg.local(parent));
+    }
+
+    private void indexChildren(Element e, String path) {
+        for (Node n = e.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (!(n instanceof Element)) {
+                continue;
+            }
+            Element c = (Element) n;
+            String sn = txt(c, "SHORT-NAME", null);
+            String childPath = path;
+            if (sn != null && !"SDG-CAPTION".equals(Sdg.local(c))) {
+                childPath = path + "/" + sn;
+                Element prev = byPath.get(childPath);
+                if (prev != null && !"AR-PACKAGE".equals(Sdg.local(c))) {
+                    throw new ArxmlException("Element " + childPath + " is defined more than once");
+                }
+                if (prev == null) {
+                    byPath.put(childPath, c);
+                }
+                pathOf.put(c, childPath);
+            }
+            indexChildren(c, childPath);
+        }
+    }
+
+    /** Target element of a reference, or null when it is not in the imported files. */
+    private Element target(Element parent, String tag) {
+        Element r = child(parent, tag);
+        if (r == null) {
+            return null;
+        }
+        String path = r.getTextContent().trim();
+        Element t = byPath.get(path);
+        String dest = r.getAttribute("DEST");
+        if (t == null) {
+            if (!path.isEmpty() && reportedRefs.add(path)) {
+                warnings.add("Unresolved reference " + path + (dest.isEmpty() ? "" : " (" + dest + ")")
+                        + ": not in the imported files; matched by short-name '" + last(path) + "'");
+            }
+            return null;
+        }
+        String type = ROLE_TYPES.getOrDefault(Sdg.local(t), Sdg.local(t));
+        if (!dest.isEmpty() && !dest.equals(type)) {
+            throw new ArxmlException("Reference " + path + " has DEST=" + dest + " but points to a " + type);
+        }
+        return t;
+    }
+
+    /** Short-name of a reference target: from the resolved element, else the last path segment. */
+    private String ref(Element parent, String tag) {
+        Element t = target(parent, tag);
+        return t != null ? name(t) : last(txt(parent, tag, ""));
+    }
+
+    /** Short-name of the nearest identifiable ancestor of a resolved element. */
+    private static String ownerName(Element e) {
+        for (Node n = e.getParentNode(); n instanceof Element; n = n.getParentNode()) {
+            String sn = txt((Element) n, "SHORT-NAME", null);
+            if (sn != null) {
+                return sn;
+            }
+        }
+        return "";
     }
 
     private static String typeName(String raw) {
@@ -289,6 +522,7 @@ public final class ArxmlReader {
                 }
             }
         }
+        unsupported(doc);
         dataTypes(doc);
         interfaces(doc);
         components(doc);
@@ -298,6 +532,19 @@ public final class ArxmlReader {
         deployments(doc);
         instances(doc);
         platform(doc);
+    }
+
+    private void unsupported(Document doc) {
+        Map<String, Integer> counts = new java.util.TreeMap<>();
+        for (Element els : all(doc, "ELEMENTS")) {
+            for (Node n = els.getFirstChild(); n != null; n = n.getNextSibling()) {
+                if (n instanceof Element && !HANDLED.contains(Sdg.local(n))) {
+                    counts.merge(Sdg.local(n), 1, Integer::sum);
+                }
+            }
+        }
+        counts.forEach((tag, c) -> warnings.add(c + " " + tag + " element(s) not supported by AraConfig "
+                + "and not imported (they will be missing from exported ARXML)"));
     }
 
     private void dataTypes(Document doc) {
@@ -327,15 +574,15 @@ public final class ArxmlReader {
             t.members.clear();
             for (Element se : kids(e, "SUB-ELEMENTS", "CPP-IMPLEMENTATION-DATA-TYPE-ELEMENT")) {
                 Element tr = child(se, "TYPE-REFERENCE");
-                StructMember m = new StructMember(name(se), typeName(refLast(tr, "TYPE-REFERENCE-REF")));
+                StructMember m = new StructMember(name(se), typeName(ref(tr, "TYPE-REFERENCE-REF")));
                 m.desc = desc(se);
                 t.members.add(m);
             }
             Element ta = child(child(e, "TEMPLATE-ARGUMENTS"), "CPP-TEMPLATE-ARGUMENT");
             if (ta != null) {
-                t.baseRef = typeName(refLast(ta, "TEMPLATE-TYPE-REF"));
+                t.baseRef = typeName(ref(ta, "TEMPLATE-TYPE-REF"));
             } else if (child(e, "TYPE-REFERENCE-REF") != null) {
-                t.baseRef = typeName(refLast(e, "TYPE-REFERENCE-REF"));
+                t.baseRef = typeName(ref(e, "TYPE-REFERENCE-REF"));
             }
             Element s = sdg(e, "DataType");
             if (s != null) {
@@ -360,13 +607,13 @@ public final class ArxmlReader {
             applySdg(e, "ServiceInterface", si);
             si.events.clear();
             for (Element v : kids(e, "EVENTS", "VARIABLE-DATA-PROTOTYPE")) {
-                Event ev = new Event(name(v), typeName(refLast(v, "TYPE-TREF")));
+                Event ev = new Event(name(v), typeName(ref(v, "TYPE-TREF")));
                 ev.desc = desc(v);
                 si.events.add(ev);
             }
             si.fields.clear();
             for (Element v : kids(e, "FIELDS", "FIELD")) {
-                Field fl = new Field(name(v), typeName(refLast(v, "TYPE-TREF")));
+                Field fl = new Field(name(v), typeName(ref(v, "TYPE-TREF")));
                 fl.desc = desc(v);
                 fl.hasGetter = bool(v, "HAS-GETTER", false);
                 fl.hasSetter = bool(v, "HAS-SETTER", false);
@@ -379,7 +626,7 @@ public final class ArxmlReader {
                 m.desc = desc(v);
                 m.fireAndForget = bool(v, "FIRE-AND-FORGET", false);
                 for (Element a : kids(v, "ARGUMENTS", "ARGUMENT-DATA-PROTOTYPE")) {
-                    Argument arg = new Argument(name(a), typeName(refLast(a, "TYPE-TREF")),
+                    Argument arg = new Argument(name(a), typeName(ref(a, "TYPE-TREF")),
                             enumOf(Direction.class, txt(a, "DIRECTION", "IN"), Direction.IN));
                     arg.desc = desc(a);
                     m.arguments.add(arg);
@@ -420,8 +667,8 @@ public final class ArxmlReader {
         }
     }
 
-    private static Port port(Element pe, PortKind kind, String refTag) {
-        Port pt = new Port(name(pe), kind, refLast(pe, refTag));
+    private Port port(Element pe, PortKind kind, String refTag) {
+        Port pt = new Port(name(pe), kind, ref(pe, refTag));
         pt.desc = desc(pe);
         return pt;
     }
@@ -434,7 +681,7 @@ public final class ArxmlReader {
             applySdg(e, "Executable", x);
             Element rc = child(e, "ROOT-SW-COMPONENT-PROTOTYPE");
             if (rc != null) {
-                x.rootComponentRef = refLast(rc, "APPLICATION-TYPE-TREF");
+                x.rootComponentRef = ref(rc, "APPLICATION-TYPE-TREF");
             }
         }
     }
@@ -452,12 +699,12 @@ public final class ArxmlReader {
             m.functionGroups.clear();
             for (Element fp : kids(e, "FUNCTION-GROUPS", "MODE-DECLARATION-GROUP-PROTOTYPE")) {
                 FunctionGroup fg = new FunctionGroup(name(fp));
-                Element g = groups.get(refLast(fp, "TYPE-TREF"));
+                Element g = groups.get(ref(fp, "TYPE-TREF"));
                 if (g != null) {
                     for (Element md : kids(g, "MODE-DECLARATIONS", "MODE-DECLARATION")) {
                         fg.states.add(name(md));
                     }
-                    fg.initialState = refLast(g, "INITIAL-MODE-REF");
+                    fg.initialState = ref(g, "INITIAL-MODE-REF");
                     fg.desc = desc(g);
                 } else {
                     warnings.add("Mode declaration group of function group " + fg.name + " not found");
@@ -465,24 +712,55 @@ public final class ArxmlReader {
                 m.functionGroups.add(fg);
             }
         }
+        Map<String, Element> endpoints = new HashMap<>();
         for (Element e : all(doc, "NETWORK-ENDPOINT")) {
+            endpoints.put(name(e), e);
+        }
+        Map<String, Element> designs = new HashMap<>();
+        for (Element d : all(doc, "MACHINE-DESIGN")) {
+            designs.put(name(d), d);
+        }
+        java.util.Set<String> assigned = new java.util.HashSet<>();
+        for (Element e : all(doc, "MACHINE")) {
+            Machine m = Project.find(p.machines, name(e)).orElseThrow();
+            Element d = designs.get(ref(e, "MACHINE-DESIGN-REF"));
+            for (Element c : kids(d, "COMMUNICATION-CONNECTORS", "ETHERNET-COMMUNICATION-CONNECTOR")) {
+                String epArxml = ref(c, "UNICAST-NETWORK-ENDPOINT-REF");
+                Element ne = endpoints.get(epArxml);
+                if (ne == null) {
+                    warnings.add("Machine " + m.name + ": network endpoint '" + epArxml + "' not found");
+                    continue;
+                }
+                assigned.add(epArxml);
+                readEndpoint(m, name(c), ne);
+            }
+        }
+        // AraConfig 0.1.0 layout: endpoints in a package named Endpoints_<machine>.
+        for (Element e : endpoints.values()) {
+            if (assigned.contains(name(e))) {
+                continue;
+            }
             String pkg = packageOf(e);
             String mname = pkg.startsWith("Endpoints_") ? pkg.substring("Endpoints_".length())
                     : p.machines.size() == 1 ? p.machines.get(0).name : null;
             Machine m = Project.find(p.machines, mname).orElse(null);
             if (m == null) {
-                warnings.add("Network endpoint " + name(e) + " could not be assigned to a machine");
+                warnings.add("Network endpoint " + name(e) + " is not connected to any machine; ignored");
                 continue;
             }
-            String n = name(e);
-            NetworkEndpoint ep = upsert(m.endpoints, n, () -> new NetworkEndpoint(n));
-            ep.desc = desc(e);
-            applySdg(e, "NetworkEndpoint", ep);
-            Element ip = child(child(e, "NETWORK-ENDPOINT-ADDRESSES"), "IPV-4-CONFIGURATION");
-            if (ip != null) {
-                ep.ipAddress = txt(ip, "IPV-4-ADDRESS", ep.ipAddress);
-                ep.netmask = txt(ip, "NETWORK-MASK", ep.netmask);
-            }
+            readEndpoint(m, name(e), e);
+        }
+    }
+
+    private void readEndpoint(Machine m, String modelName, Element e) {
+        String n = modelName;
+        NetworkEndpoint ep = upsert(m.endpoints, n, () -> new NetworkEndpoint(n));
+        ep.desc = desc(e);
+        applySdg(e, "NetworkEndpoint", ep);
+        Element ip = child(child(e, "NETWORK-ENDPOINT-ADDRESSES"), "IPV-4-CONFIGURATION");
+        if (ip != null) {
+            ep.ipAddress = txt(ip, "IPV-4-ADDRESS", ep.ipAddress);
+            ep.netmask = txt(ip, "NETWORK-MASK", ep.netmask);
         }
     }
 
@@ -496,16 +774,16 @@ public final class ArxmlReader {
             Process pr = upsert(p.processes, n, () -> new Process(n));
             pr.desc = desc(e);
             applySdg(e, "Process", pr);
-            pr.executableRef = refLast(e, "EXECUTABLE-REF");
+            pr.executableRef = ref(e, "EXECUTABLE-REF");
             pr.stateDependencies.clear();
             Map<String, StateDependency> byFg = new LinkedHashMap<>();
             for (Element sdc : kids(e, "STATE-DEPENDENT-STARTUP-CONFIGS", "STATE-DEPENDENT-STARTUP-CONFIG")) {
                 for (Element ir : kids(sdc, "FUNCTION-GROUP-STATE-IREFS", "FUNCTION-GROUP-STATE-IREF")) {
-                    String fg = refLast(ir, "CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF");
-                    String st = refLast(ir, "TARGET-MODE-DECLARATION-REF");
+                    String fg = ref(ir, "CONTEXT-MODE-DECLARATION-GROUP-PROTOTYPE-REF");
+                    String st = ref(ir, "TARGET-MODE-DECLARATION-REF");
                     byFg.computeIfAbsent(fg, k -> new StateDependency(k)).states.add(st);
                 }
-                Element sc = startup.get(refLast(sdc, "STARTUP-CONFIG-REF"));
+                Element sc = startup.get(ref(sdc, "STARTUP-CONFIG-REF"));
                 if (sc != null) {
                     pr.schedulingPolicy = enumOf(SchedPolicy.class, txt(sc, "SCHEDULING-POLICY", null),
                             pr.schedulingPolicy);
@@ -523,8 +801,8 @@ public final class ArxmlReader {
             pr.stateDependencies.addAll(byFg.values());
         }
         for (Element mp : all(doc, "PROCESS-TO-MACHINE-MAPPING")) {
-            Project.find(p.processes, refLast(mp, "PROCESS-REF"))
-                    .ifPresent(pr -> pr.machineRef = refLast(mp, "MACHINE-REF"));
+            Project.find(p.processes, ref(mp, "PROCESS-REF"))
+                    .ifPresent(pr -> pr.machineRef = ref(mp, "MACHINE-REF"));
         }
     }
 
@@ -537,15 +815,15 @@ public final class ArxmlReader {
             String n = name(e);
             SomeipDeployment d = upsert(p.deployments, n, () -> new SomeipDeployment(n));
             d.desc = desc(e);
-            d.interfaceRef = refLast(e, "SERVICE-INTERFACE-REF");
+            d.interfaceRef = ref(e, "SERVICE-INTERFACE-REF");
             d.serviceId = num(e, "SERVICE-INTERFACE-ID", 0);
             d.events.clear();
             for (Element x : kids(e, "EVENT-DEPLOYMENTS", "SOMEIP-EVENT-DEPLOYMENT")) {
-                d.events.add(new EventDeployment(refLast(x, "EVENT-REF"), num(x, "EVENT-ID", 0), transport(x)));
+                d.events.add(new EventDeployment(ref(x, "EVENT-REF"), num(x, "EVENT-ID", 0), transport(x)));
             }
             d.methods.clear();
             for (Element x : kids(e, "METHOD-DEPLOYMENTS", "SOMEIP-METHOD-DEPLOYMENT")) {
-                d.methods.add(new MethodDeployment(refLast(x, "METHOD-REF"), num(x, "METHOD-ID", 0), transport(x)));
+                d.methods.add(new MethodDeployment(ref(x, "METHOD-REF"), num(x, "METHOD-ID", 0), transport(x)));
             }
             d.fields.clear();
             Map<String, String> notifierToField = new HashMap<>();
@@ -553,7 +831,7 @@ public final class ArxmlReader {
                 Element g = child(x, "GET");
                 Element s = child(x, "SET");
                 Element nt = child(x, "NOTIFIER");
-                String field = refLast(x, "FIELD-REF");
+                String field = ref(x, "FIELD-REF");
                 FieldDeployment fd = new FieldDeployment(field, g == null ? 0 : num(g, "METHOD-ID", 0),
                         s == null ? 0 : num(s, "METHOD-ID", 0), nt == null ? 0 : num(nt, "EVENT-ID", 0));
                 Element any = g != null ? g : s != null ? s : nt;
@@ -589,18 +867,22 @@ public final class ArxmlReader {
                 si.desc = desc(e);
                 si.kind = prov ? PortKind.PROVIDED : PortKind.REQUIRED;
                 applySdg(e, "ServiceInstance", si);
-                si.deploymentRef = refLast(e, "SERVICE-INTERFACE-DEPLOYMENT-REF");
+                si.deploymentRef = ref(e, "SERVICE-INTERFACE-DEPLOYMENT-REF");
                 si.instanceId = num(e, prov ? "SERVICE-INSTANCE-ID" : "REQUIRED-SERVICE-INSTANCE-ID", 1);
             }
         }
         for (Element m : all(doc, "SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING")) {
-            Project.find(p.instances, refLast(m, "SERVICE-INSTANCE-REF")).ifPresent(si -> {
-                si.processRef = refLast(m, "PROCESS-REF");
+            Project.find(p.instances, ref(m, "SERVICE-INSTANCE-REF")).ifPresent(si -> {
+                si.processRef = ref(m, "PROCESS-REF");
                 Element ir = child(m, "PORT-PROTOTYPE-IREF");
-                String target = txt(ir, "TARGET-PORT-PROTOTYPE-REF", "");
-                String[] segs = target.split("/");
-                if (segs.length >= 2) {
-                    si.portRef = segs[segs.length - 2] + "." + segs[segs.length - 1];
+                Element port = target(ir, "TARGET-PORT-PROTOTYPE-REF");
+                if (port != null) {
+                    si.portRef = ownerName(port) + "." + name(port);
+                } else {
+                    String[] segs = txt(ir, "TARGET-PORT-PROTOTYPE-REF", "").split("/");
+                    if (segs.length >= 2) {
+                        si.portRef = segs[segs.length - 2] + "." + segs[segs.length - 1];
+                    }
                 }
             });
         }

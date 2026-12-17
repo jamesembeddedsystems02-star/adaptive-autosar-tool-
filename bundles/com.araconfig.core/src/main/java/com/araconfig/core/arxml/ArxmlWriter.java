@@ -28,7 +28,6 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
@@ -70,9 +69,16 @@ public final class ArxmlWriter {
         }
     }
 
+    /**
+     * Saves the project. The ARXML is fully serialised in memory first and then
+     * written atomically: if serialisation or the write fails, an existing
+     * {@code file} is left byte-identical.
+     */
     public static void write(Project project, Path file) {
-        try (OutputStream os = Files.newOutputStream(file)) {
-            write(project, os);
+        java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+        write(project, buf);
+        try {
+            com.araconfig.core.io.SafeFiles.atomicWrite(file, buf.toByteArray());
         } catch (java.io.IOException e) {
             throw new ArxmlException("Cannot write " + file + ": " + e.getMessage(), e);
         }
@@ -80,7 +86,13 @@ public final class ArxmlWriter {
 
     public static void write(Project project, OutputStream os) {
         ArxmlWriter w = new ArxmlWriter(project);
-        w.build();
+        try {
+            w.build();
+        } catch (ArxmlException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new ArxmlException("Cannot serialise model: " + e, e);
+        }
         try {
             Transformer t = TransformerFactory.newInstance().newTransformer();
             t.setOutputProperty(OutputKeys.INDENT, "yes");
@@ -303,8 +315,51 @@ public final class ArxmlWriter {
         }
     }
 
+    /** ARXML short-name of an endpoint: unique within the shared Ethernet channel. */
+    static String endpointArxmlName(Machine m, NetworkEndpoint ep) {
+        return m.name + "_" + ep.name;
+    }
+
+    /**
+     * Machines, their function groups (mode declaration groups) and their
+     * network endpoints. Endpoints are aggregated by an ETHERNET-PHYSICAL-CHANNEL
+     * of one ETHERNET-CLUSTER and linked to the machine through
+     * MACHINE-DESIGN / ETHERNET-COMMUNICATION-CONNECTOR, as in the AUTOSAR
+     * meta-model (endpoints are not packageable elements).
+     */
     private void machines(Element pkgs) {
         Element mdg = pkg(pkgs, "ModeDeclarationGroups");
+        boolean anyEndpoint = p.machines.stream().anyMatch(m -> !m.endpoints.isEmpty());
+        if (anyEndpoint) {
+            Element net = pkg(pkgs, "Network");
+            Element cluster = identifiable(net, "ETHERNET-CLUSTER", "EthernetCluster", null);
+            Element channel = identifiable(el(el(el(cluster, "ETHERNET-CLUSTER-VARIANTS"),
+                    "ETHERNET-CLUSTER-CONDITIONAL"), "PHYSICAL-CHANNELS"), "ETHERNET-PHYSICAL-CHANNEL",
+                    "EthernetChannel", null);
+            Element eps = el(channel, "NETWORK-ENDPOINTS");
+            for (Machine m : p.machines) {
+                for (NetworkEndpoint ep : m.endpoints) {
+                    Element ne = identifiable(eps, "NETWORK-ENDPOINT", endpointArxmlName(m, ep), ep.desc);
+                    admin(ne, "NetworkEndpoint", ep, "ipAddress", "netmask");
+                    Element ip = el(el(ne, "NETWORK-ENDPOINT-ADDRESSES"), "IPV-4-CONFIGURATION");
+                    text(ip, "IPV-4-ADDRESS", ep.ipAddress);
+                    text(ip, "IPV-4-ADDRESS-SOURCE", "FIXED");
+                    text(ip, "NETWORK-MASK", ep.netmask);
+                }
+            }
+        }
+        Element designs = pkg(pkgs, "MachineDesigns");
+        for (Machine m : p.machines) {
+            Element d = identifiable(designs, "MACHINE-DESIGN", m.name + "_Design", null);
+            if (!m.endpoints.isEmpty()) {
+                Element cons = el(d, "COMMUNICATION-CONNECTORS");
+                for (NetworkEndpoint ep : m.endpoints) {
+                    Element c = identifiable(cons, "ETHERNET-COMMUNICATION-CONNECTOR", ep.name, null);
+                    ref(c, "UNICAST-NETWORK-ENDPOINT-REF", "NETWORK-ENDPOINT",
+                            root + "/Network/EthernetCluster/EthernetChannel/" + endpointArxmlName(m, ep));
+                }
+            }
+        }
         Element mach = pkg(pkgs, "Machines");
         for (Machine m : p.machines) {
             for (FunctionGroup fg : m.functionGroups) {
@@ -327,25 +382,17 @@ public final class ArxmlWriter {
                             + fg.name);
                 }
             }
-            if (!m.endpoints.isEmpty()) {
-                Element eps = pkg(pkgs, "Endpoints_" + m.name);
-                for (NetworkEndpoint ep : m.endpoints) {
-                    Element ne = identifiable(eps, "NETWORK-ENDPOINT", ep.name, ep.desc);
-                    admin(ne, "NetworkEndpoint", ep, "ipAddress", "netmask");
-                    Element ip = el(el(ne, "NETWORK-ENDPOINT-ADDRESSES"), "IPV-4-CONFIGURATION");
-                    text(ip, "IPV-4-ADDRESS", ep.ipAddress);
-                    text(ip, "IPV-4-ADDRESS-SOURCE", "FIXED");
-                    text(ip, "NETWORK-MASK", ep.netmask);
-                }
-            }
+            ref(e, "MACHINE-DESIGN-REF", "MACHINE-DESIGN", root + "/MachineDesigns/" + m.name + "_Design");
         }
     }
 
     private void processes(Element startupEls, Element procEls) {
         Element mappingSet = null;
+        Element configs = p.processes.isEmpty() ? null
+                : el(identifiable(startupEls, "STARTUP-CONFIG-SET", "StartupConfigSet", null), "STARTUP-CONFIGS");
         for (Process pr : p.processes) {
             String scName = pr.name + "_StartupConfig";
-            Element sc = identifiable(startupEls, "STARTUP-CONFIG", scName, null);
+            Element sc = identifiable(configs, "STARTUP-CONFIG", scName, null);
             if (!pr.environment.isEmpty()) {
                 Element envs = el(sc, "ENVIRONMENT-VARIABLES");
                 for (String kv : pr.environment) {
@@ -382,7 +429,7 @@ public final class ArxmlWriter {
                                 + pr.machineRef + "_" + d.functionGroup + "/" + s);
                     }
                 }
-                ref(sdc, "STARTUP-CONFIG-REF", "STARTUP-CONFIG", root + "/StartupConfigs/" + scName);
+                ref(sdc, "STARTUP-CONFIG-REF", "STARTUP-CONFIG", root + "/StartupConfigs/StartupConfigSet/" + scName);
             }
             if (mappingSet == null) {
                 Element ms = identifiable(startupEls, "PROCESS-TO-MACHINE-MAPPING-SET", "ProcessToMachineMappings",

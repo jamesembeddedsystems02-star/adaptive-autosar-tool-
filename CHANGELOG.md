@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.2.0 - 2026-12-17
+
+### Added
+- **DvCliAdaptive-style CLI:**
+  - `-p` takes a project as ARXML files or folders (all `*.arxml` below a folder)
+  - new commands `list-model-files`, `list-scopes`, `list-generators`
+  - abbreviated commands (`val`, `l-s`, `list-M-F`)
+  - `--opt=value` syntax
+- **Generator plug-ins:**
+  - `cpp-api`, `cpp-tests`, `app-templates`, `cmake`
+  - `exec-manifest`, `com-config`, `platform-manifest`, `machine-manifest`, `vsomeip`
+  - select with `-m`/`-x`; pass arguments with `--generator-arg id:key=value` (unknown arguments are rejected)
+- **Model scopes** `All`, `Machine:`, `Executable:`, `Process:` (`--scope`). Generation is limited to the selected processes and the interfaces they use; validation always covers the whole project.
+- **`generation_report.html`** for every run: generators, arguments, scope, files per generator. `generation_log.json` now also records scopes, processes and generators.
+- **Split communication config** per process: `com_design.json` (generation time: interfaces, ids, versions) and `com_runtime.json` (deployed: instances, endpoints, ports, SD, E2E, secure channel). It replaces `service_instance_manifest.json`.
+- **ara::com:**
+  - skeleton constructor from `InstanceSpecifier` (an unresolvable specifier terminates, as the spec requires)
+  - `StartFindService` / `StopFindService`
+  - `MethodCallProcessingMode::kPoll` with `ProcessNextMethodCall()`
+  - major-version check in `FindService`
+- 10 more generated unit tests per project (34 in the sample, previously 24).
+- **Import warnings** are printed by the CLI, including a list of ARXML element types AraConfig does not support (previously these were dropped silently).
+- `app-templates:overwrite=true` regenerates application templates.
+
+### Stability and data integrity (review issues #2, #5, #7, #10–#15)
+- **Atomic save (#11):** ARXML is serialised in memory, written to a temporary sibling, flushed and moved into place. A failed save leaves the original byte-identical. Applies to save, export, `--fix` and reports.
+- **Transactional generation (#12):** all output is rendered and path-checked first, then staged and moved into place. Any failure rolls back files already moved and keeps the previous `generation_log.json`. A directory in the way of a generated file is reported instead of being replaced.
+- **Stale files (#12):** files from an earlier run that are no longer generated are reported. `--remove-stale` deletes them, but only if they're unmodified.
+- **No writes through symbolic links or junctions (#14):** any link inside the output directory is rejected.
+- **Output collisions (#15):** `--report` can't overwrite a project input or the `--fix` output, including through symlinks and `..` aliases. `generate` refuses an output directory that contains the project.
+- **Invalid paths (#10):** give a controlled error and exit code instead of an uncaught exception.
+- **Import resource budgets (#13):** file size, number of files, nesting depth and element count, checked by a streaming pre-scan before the DOM is built. Imports can be cancelled. Malformed input gives a controlled error. A 7.5 MB / 3,000-interface project imports in about 1.3 s with about 62 MB of heap.
+- **Qualified references (#2):**
+  - references are resolved by full AUTOSAR path, across files
+  - the same short-name in two packages for one element type is rejected as ambiguous
+  - a reference whose DEST doesn't match its target is rejected
+  - references to files that weren't imported are reported
+- **Poll mode (#5):** calls queued with `kPoll` fail with `kServiceNotAvailable` when the service stops, instead of blocking the caller.
+- **Windows (#7):** CI runs the Java tests and a CLI smoke test on Windows.
+
+### Fixed
+- **ARXML:**
+  - `STARTUP-CONFIG` is now written inside `STARTUP-CONFIG-SET`
+  - `NETWORK-ENDPOINT` is now written inside an `ETHERNET-CLUSTER` physical channel, linked to its machine via `MACHINE-DESIGN` / `ETHERNET-COMMUNICATION-CONNECTOR` (previously both were top-level package elements)
+  - 0.1.0 files are still readable
+- **Runtime:** a reference cycle between a service binding and its field setter handler leaked memory. Found with AddressSanitizer.
+
+### Verified
+- 57 Java tests.
+- The generated sample builds with `-Werror -fno-exceptions`, and its 34 generated tests pass, also under AddressSanitizer/UBSan and ThreadSanitizer.
+- clang-tidy reports no findings on the generated code and runtime.
+
 ## 0.1.0 - 2026-12-17
 
 First release: the headless tool chain (core + CLI). The Eclipse workbench UI comes in a later release.

@@ -59,26 +59,60 @@ public final class CppGenerator {
                 + "// Regenerate from the model instead; manual changes are overwritten.\n";
     }
 
-    void generate() {
+    /** Interfaces with a deployment that is used by a process in scope. */
+    List<ServiceInterface> interfacesInScope(java.util.Set<String> processes) {
+        List<ServiceInterface> list = new ArrayList<>();
+        for (ServiceInterface si : p.serviceInterfaces) {
+            boolean deployed = p.deployments.stream().anyMatch(x -> x.interfaceRef.equals(si.name));
+            boolean used = p.instances.stream().anyMatch(inst -> processes.contains(inst.processRef)
+                    && p.instanceInterface(inst).map(x -> x.name.equals(si.name)).orElse(false));
+            boolean unused = p.instances.stream().noneMatch(inst -> p.instanceInterface(inst)
+                    .map(x -> x.name.equals(si.name)).orElse(false));
+            if (deployed && (used || (unused && processes.size() == p.processes.size()))) {
+                list.add(si);
+            }
+        }
+        return list;
+    }
+
+    private SomeipDeployment deploymentOf(ServiceInterface si) {
+        return p.deployments.stream().filter(x -> x.interfaceRef.equals(si.name)).findFirst().orElseThrow();
+    }
+
+    /** ara::com API: data types, service headers and instance mappings. */
+    void api(java.util.Set<String> processes) {
         for (DataType t : p.dataTypes) {
             dataType(t);
         }
-        for (ServiceInterface si : p.serviceInterfaces) {
-            Optional<SomeipDeployment> d = p.deployments.stream().filter(x -> x.interfaceRef.equals(si.name))
-                    .findFirst();
-            if (d.isEmpty()) {
-                continue;
-            }
-            common(si, d.get());
-            skeleton(si, d.get());
-            proxy(si, d.get());
-            test(si, d.get());
+        for (ServiceInterface si : interfacesInScope(processes)) {
+            SomeipDeployment d = deploymentOf(si);
+            common(si, d);
+            skeleton(si, d);
+            proxy(si, d);
         }
         for (Process pr : p.processes) {
-            instanceMapping(pr);
-            appMain(pr);
+            if (processes.contains(pr.name)) {
+                instanceMapping(pr);
+            }
         }
-        cmake();
+    }
+
+    void tests(java.util.Set<String> processes) {
+        for (ServiceInterface si : interfacesInScope(processes)) {
+            test(si, deploymentOf(si));
+        }
+    }
+
+    void templates(java.util.Set<String> processes) {
+        for (Process pr : p.processes) {
+            if (processes.contains(pr.name)) {
+                appMain(pr);
+            }
+        }
+    }
+
+    void buildFiles(java.util.Set<String> processes) {
+        cmake(processes);
     }
 
     // ------------------------------------------------------------------ data types
@@ -284,7 +318,7 @@ public final class CppGenerator {
         sb.append("  explicit ").append(cls).append("(ara::com::InstanceIdentifier instance,\n")
                 .append("      ara::com::MethodCallProcessingMode mode = ara::com::MethodCallProcessingMode::kEvent)\n")
                 .append("      : binding_(std::make_shared<ara::com::runtime::ServiceBinding>(").append(c)
-                .append("kServiceId, instance.Value()))");
+                .append("kServiceId, instance.Value(), ").append(c).append("kMajorVersion))");
         for (Event e : si.events) {
             sb.append(",\n        ").append(e.name).append("(binding_, ").append(c).append('k').append(e.name)
                     .append("EventId)");
@@ -294,24 +328,47 @@ public final class CppGenerator {
                     .append("GetterId, ").append(c).append('k').append(f.name).append("SetterId, ").append(c)
                     .append('k').append(f.name).append("NotifierId)");
         }
-        sb.append(" {\n    static_cast<void>(mode);  // loopback binding dispatches in the caller thread\n");
+        sb.append(" {\n    // kPoll queues calls until ProcessNextMethodCall(); kEvent and kEventSingleThread\n")
+                .append("    // dispatch in the caller's thread in the loopback binding.\n")
+                .append("    binding_->SetPollMode(mode == ara::com::MethodCallProcessingMode::kPoll);\n");
         for (Method m : si.methods) {
             List<Argument> in = inArgs(m);
             String lambdaParams = params(in);
+            String captures = in.isEmpty() ? "" : ", " + names(in);
             if (m.fireAndForget) {
                 sb.append("    binding_->SetHandler(").append(c).append('k').append(m.name).append("MethodId,\n")
                         .append("        std::make_shared<ara::com::runtime::ProxyFireAndForgetMethod<")
                         .append(argTypes(in)).append(">::Handler>(\n            [this](").append(lambdaParams)
-                        .append(") { this->").append(m.name).append('(').append(names(in)).append("); }));\n");
+                        .append(") {\n              if (binding_->PollMode()) {\n")
+                        .append("                binding_->Enqueue([this").append(captures).append("]() { this->")
+                        .append(m.name).append('(').append(names(in)).append("); }, nullptr);\n              } else {\n")
+                        .append("                this->").append(m.name).append('(').append(names(in))
+                        .append(");\n              }\n            }));\n");
             } else {
-                String targs = outType(si, m) + (in.isEmpty() ? "" : ", " + argTypes(in));
+                String o = outType(si, m);
+                String targs = o + (in.isEmpty() ? "" : ", " + argTypes(in));
                 sb.append("    binding_->SetHandler(").append(c).append('k').append(m.name).append("MethodId,\n")
                         .append("        std::make_shared<ara::com::runtime::ProxyMethod<").append(targs)
                         .append(">::Handler>(\n            [this](").append(lambdaParams)
-                        .append(") { return this->").append(m.name).append('(').append(names(in)).append("); }));\n");
+                        .append(") -> ara::core::Future<").append(o).append("> {\n")
+                        .append("              if (!binding_->PollMode()) {\n                return this->")
+                        .append(m.name).append('(').append(names(in)).append(");\n              }\n")
+                        .append("              auto promise = std::make_shared<ara::core::Promise<").append(o)
+                        .append(">>();\n              ara::core::Future<").append(o)
+                        .append("> future = promise->get_future();\n")
+                        .append("              binding_->Enqueue([this, promise").append(captures)
+                        .append("]() { promise->SetResult(this->").append(m.name).append('(').append(names(in))
+                        .append(").GetResult()); },\n                  [promise]() { promise->SetError(")
+                        .append("ara::com::MakeErrorCode(ara::com::ComErrc::kServiceNotAvailable)); });\n")
+                        .append("              return future;\n            }));\n");
             }
         }
         sb.append("  }\n\n");
+        sb.append("  /// Resolves the instance id from the service instance manifest; an unresolvable\n")
+                .append("  /// specifier terminates the process (ara::com violation).\n")
+                .append("  explicit ").append(cls).append("(const ara::core::InstanceSpecifier& specifier,\n")
+                .append("      ara::com::MethodCallProcessingMode mode = ara::com::MethodCallProcessingMode::kEvent)\n")
+                .append("      : ").append(cls).append("(ara::com::runtime::ResolveOrAbort(specifier), mode) {}\n\n");
         sb.append("  virtual ~").append(cls).append("() {\n    StopOfferService();\n");
         for (Method m : si.methods) {
             sb.append("    binding_->SetHandler(").append(c).append('k').append(m.name).append("MethodId, nullptr);\n");
@@ -328,7 +385,13 @@ public final class CppGenerator {
                     .append("ara::com::MakeErrorCode(ara::com::ComErrc::kFieldValueIsNotValid));\n    }\n");
         }
         sb.append("    return ara::com::runtime::Registry::Instance().Offer(binding_);\n  }\n\n");
-        sb.append("  void StopOfferService() { ara::com::runtime::Registry::Instance().StopOffer(binding_); }\n\n");
+        sb.append("  /// Stops the offer; method calls still queued in kPoll mode fail with kServiceNotAvailable.\n")
+                .append("  void StopOfferService() {\n    ara::com::runtime::Registry::Instance().StopOffer(binding_);\n")
+                .append("    binding_->CancelPending();\n  }\n\n");
+        sb.append("  /// kPoll mode: executes the oldest pending method call. The future holds false when\n")
+                .append("  /// no call was pending.\n")
+                .append("  ara::core::Future<bool> ProcessNextMethodCall() {\n")
+                .append("    return ara::core::MakeReadyFuture<bool>(binding_->ProcessNext());\n  }\n\n");
         for (Method m : si.methods) {
             if (!m.desc.isEmpty()) {
                 sb.append("  /// ").append(m.desc).append('\n');
@@ -362,7 +425,7 @@ public final class CppGenerator {
         String cls = si.name + "Proxy";
         String c = si.name + "Common::";
         StringBuilder sb = new StringBuilder(header);
-        sb.append("#ifndef ").append(g).append("\n#define ").append(g).append("\n\n#include <memory>\n#include <utility>\n\n");
+        sb.append("#ifndef ").append(g).append("\n#define ").append(g).append("\n\n#include <cstdint>\n#include <memory>\n#include <utility>\n\n");
         sb.append("#include \"").append(CppNames.ifaceBase(si)).append("_common.h\"\n\n");
         sb.append(CppNames.openNs(si.namespace)).append("namespace proxy {\n\n");
         sb.append("/// Service consumer side of ").append(si.name).append(".\n");
@@ -378,7 +441,8 @@ public final class CppGenerator {
                 .append("      ara::com::InstanceIdentifier instance) {\n")
                 .append("    ara::com::ServiceHandleContainer<HandleType> handles;\n")
                 .append("    std::shared_ptr<ara::com::runtime::ServiceBinding> b =\n")
-                .append("        ara::com::runtime::Registry::Instance().Find(").append(c).append("kServiceId, instance.Value());\n")
+                .append("        ara::com::runtime::Registry::Instance().Find(").append(c).append("kServiceId, instance.Value(), ")
+                .append(c).append("kMajorVersion);\n")
                 .append("    if (b) {\n      handles.emplace_back(b);\n    }\n")
                 .append("    return ara::core::Result<ara::com::ServiceHandleContainer<HandleType>>(handles);\n  }\n\n");
         sb.append("  static ara::core::Result<ara::com::ServiceHandleContainer<HandleType>> FindService(\n")
@@ -388,6 +452,25 @@ public final class CppGenerator {
                 .append("    if (!id.HasValue()) {\n")
                 .append("      return ara::core::Result<ara::com::ServiceHandleContainer<HandleType>>(id.Error());\n    }\n")
                 .append("    return FindService(id.Value());\n  }\n\n");
+        sb.append("  /// Calls handler now and whenever availability of the instance changes.\n")
+                .append("  static ara::core::Result<ara::com::FindServiceHandle> StartFindService(\n")
+                .append("      ara::com::FindServiceHandler<HandleType> handler, ara::com::InstanceIdentifier instance) {\n")
+                .append("    const std::uint64_t id = ara::com::runtime::Registry::Instance().StartFind(").append(c)
+                .append("kServiceId, instance.Value(), ").append(c).append("kMajorVersion,\n")
+                .append("        [handler](const std::shared_ptr<ara::com::runtime::ServiceBinding>& b, std::uint64_t request) {\n")
+                .append("          ara::com::ServiceHandleContainer<HandleType> handles;\n")
+                .append("          if (b) {\n            handles.emplace_back(b);\n          }\n")
+                .append("          handler(handles, ara::com::FindServiceHandle(request));\n        });\n")
+                .append("    return ara::core::Result<ara::com::FindServiceHandle>(ara::com::FindServiceHandle(id));\n  }\n\n");
+        sb.append("  static ara::core::Result<ara::com::FindServiceHandle> StartFindService(\n")
+                .append("      ara::com::FindServiceHandler<HandleType> handler, const ara::core::InstanceSpecifier& specifier) {\n")
+                .append("    const ara::core::Result<ara::com::InstanceIdentifier> id =\n")
+                .append("        ara::com::runtime::Registry::Instance().Resolve(specifier);\n")
+                .append("    if (!id.HasValue()) {\n")
+                .append("      return ara::core::Result<ara::com::FindServiceHandle>(id.Error());\n    }\n")
+                .append("    return StartFindService(handler, id.Value());\n  }\n\n");
+        sb.append("  static void StopFindService(ara::com::FindServiceHandle handle) {\n")
+                .append("    ara::com::runtime::Registry::Instance().StopFind(handle.Value());\n  }\n\n");
         sb.append("  explicit ").append(cls).append("(const HandleType& handle)\n      : handle_(handle)");
         for (Event e : si.events) {
             sb.append(",\n        ").append(e.name).append("(handle.Binding(), ").append(c).append('k').append(e.name)
@@ -456,8 +539,8 @@ public final class CppGenerator {
                 .append(CppNames.ifaceBase(si)).append("_skeleton.h\"\n\nnamespace {\n\n");
         sb.append("constexpr std::uint16_t kInstance{1U};\n\n");
         sb.append("class ").append(impl).append(" final : public ").append(q).append("skeleton::").append(si.name)
-                .append("Skeleton {\n public:\n  explicit ").append(impl).append("(ara::com::InstanceIdentifier id) : ")
-                .append(q).append("skeleton::").append(si.name).append("Skeleton(id) {}\n");
+                .append("Skeleton {\n public:\n  using ").append(q).append("skeleton::").append(si.name)
+                .append("Skeleton::").append(si.name).append("Skeleton;\n");
         for (Method m : si.methods) {
             List<Argument> in = inArgs(m);
             if (m.fireAndForget) {
@@ -479,6 +562,22 @@ public final class CppGenerator {
             }
         }
         sb.append("  std::uint32_t calls{0U};\n};\n\n");
+        sb.append("void PrepareFields(").append(impl).append("& s) {\n");
+        for (Field f : si.fields) {
+            if (f.hasGetter || f.hasNotifier) {
+                sb.append("  ASSERT_TRUE(s.").append(f.name).append(".Update(").append(n.type(f.typeRef))
+                        .append("{}).HasValue());\n");
+            }
+            if (f.hasSetter) {
+                String t = n.type(f.typeRef);
+                sb.append("  ASSERT_TRUE(s.").append(f.name).append(".RegisterSetHandler([](const ").append(t)
+                        .append("& v) { return ara::core::MakeReadyFuture<").append(t).append(">(v); }).HasValue());\n");
+            }
+        }
+        if (si.fields.isEmpty()) {
+            sb.append("  static_cast<void>(s);\n");
+        }
+        sb.append("}\n\n");
         sb.append("class ").append(fx).append(" : public ::testing::Test {\n protected:\n  void SetUp() override {\n")
                 .append("    ara::com::runtime::Registry::Instance().Reset();\n")
                 .append("    skeleton_ = std::make_unique<").append(impl).append(">(ara::com::InstanceIdentifier(kInstance));\n");
@@ -610,6 +709,69 @@ public final class CppGenerator {
                         .append("  EXPECT_EQ(got, 1U);\n}\n\n");
             }
         }
+        String proxyCls = q + "proxy::" + si.name + "Proxy";
+        String common = q + si.name + "Common::";
+        sb.append("TEST_F(").append(fx).append(", SkeletonFromInstanceSpecifier) {\n")
+                .append("  ara::com::runtime::Registry::Instance().Map(ara::core::InstanceSpecifier(\"Test/")
+                .append(si.name).append("/Port\"), 3U);\n  ").append(impl)
+                .append(" s{ara::core::InstanceSpecifier(\"Test/").append(si.name).append("/Port\")};\n")
+                .append("  PrepareFields(s);\n  ASSERT_TRUE(s.OfferService().HasValue());\n")
+                .append("  auto h = ").append(proxyCls).append("::FindService(ara::core::InstanceSpecifier(\"Test/")
+                .append(si.name).append("/Port\"));\n  ASSERT_TRUE(h.HasValue());\n  EXPECT_EQ(h.Value().size(), 1U);\n}\n\n");
+        sb.append("TEST_F(").append(fx).append(", UnmappedSpecifierIsReportedByFindService) {\n")
+                .append("  auto h = ").append(proxyCls).append("::FindService(ara::core::InstanceSpecifier(\"No/Such/Port\"));\n")
+                .append("  ASSERT_FALSE(h.HasValue());\n")
+                .append("  EXPECT_EQ(h.Error(), ara::com::MakeErrorCode(ara::com::ComErrc::kInstanceIdNotResolvable));\n}\n\n");
+        sb.append("TEST_F(").append(fx).append(", StartFindServiceTracksAvailability) {\n")
+                .append("  std::uint32_t calls{0U};\n  std::size_t last{0U};\n")
+                .append("  auto handle = ").append(proxyCls).append("::StartFindService(\n")
+                .append("      [&](ara::com::ServiceHandleContainer<").append(proxyCls)
+                .append("::HandleType> handles, ara::com::FindServiceHandle) {\n")
+                .append("        ++calls;\n        last = handles.size();\n      },\n")
+                .append("      ara::com::InstanceIdentifier(kInstance));\n  ASSERT_TRUE(handle.HasValue());\n")
+                .append("  EXPECT_EQ(calls, 1U);\n  EXPECT_EQ(last, 1U);\n  skeleton_->StopOfferService();\n")
+                .append("  EXPECT_EQ(calls, 2U);\n  EXPECT_EQ(last, 0U);\n")
+                .append("  ").append(proxyCls).append("::StopFindService(handle.Value());\n")
+                .append("  ASSERT_TRUE(skeleton_->OfferService().HasValue());\n  EXPECT_EQ(calls, 2U);\n}\n\n");
+        sb.append("TEST_F(").append(fx).append(", OtherMajorVersionIsNotFound) {\n")
+                .append("  auto other = std::make_shared<ara::com::runtime::ServiceBinding>(").append(common)
+                .append("kServiceId, 9U,\n      static_cast<std::uint8_t>(").append(common).append("kMajorVersion + 1U));\n")
+                .append("  ASSERT_TRUE(ara::com::runtime::Registry::Instance().Offer(other).HasValue());\n")
+                .append("  auto h = ").append(proxyCls).append("::FindService(ara::com::InstanceIdentifier(9U));\n")
+                .append("  ASSERT_TRUE(h.HasValue());\n  EXPECT_TRUE(h.Value().empty());\n}\n\n");
+        Optional<Method> sync = si.methods.stream().filter(m -> !m.fireAndForget).findFirst();
+        if (sync.isPresent()) {
+            Method m = sync.get();
+            StringBuilder args = new StringBuilder();
+            List<String> argNames = new ArrayList<>();
+            int i = 0;
+            for (Argument a : inArgs(m)) {
+                String v = "a" + i++;
+                args.append(sample(a.typeRef, v));
+                argNames.add(v);
+            }
+            sb.append("TEST_F(").append(fx).append(", PollModeQueuesUntilProcessNextMethodCall) {\n  ").append(impl)
+                    .append(" poller{ara::com::InstanceIdentifier{4U}, ara::com::MethodCallProcessingMode::kPoll};\n")
+                    .append("  PrepareFields(poller);\n  ASSERT_TRUE(poller.OfferService().HasValue());\n")
+                    .append("  auto h = ").append(proxyCls).append("::FindService(ara::com::InstanceIdentifier(4U));\n")
+                    .append("  ASSERT_TRUE(h.HasValue());\n  ASSERT_EQ(h.Value().size(), 1U);\n  ").append(proxyCls)
+                    .append(" client(h.Value().front());\n").append(args).append("  auto f = client.").append(m.name)
+                    .append('(').append(String.join(", ", argNames)).append(");\n")
+                    .append("  EXPECT_EQ(poller.calls, 0U);\n")
+                    .append("  EXPECT_TRUE(poller.ProcessNextMethodCall().GetResult().Value());\n")
+                    .append("  EXPECT_EQ(poller.calls, 1U);\n  EXPECT_TRUE(f.GetResult().HasValue());\n")
+                    .append("  EXPECT_FALSE(poller.ProcessNextMethodCall().GetResult().Value());\n}\n\n");
+            sb.append("TEST_F(").append(fx).append(", PollModePendingCallFailsOnStopOffer) {\n  ").append(impl)
+                    .append(" poller{ara::com::InstanceIdentifier{5U}, ara::com::MethodCallProcessingMode::kPoll};\n")
+                    .append("  PrepareFields(poller);\n  ASSERT_TRUE(poller.OfferService().HasValue());\n")
+                    .append("  auto h = ").append(proxyCls).append("::FindService(ara::com::InstanceIdentifier(5U));\n")
+                    .append("  ASSERT_EQ(h.Value().size(), 1U);\n  ").append(proxyCls)
+                    .append(" client(h.Value().front());\n").append(args).append("  auto f = client.").append(m.name)
+                    .append('(').append(String.join(", ", argNames)).append(");\n")
+                    .append("  poller.StopOfferService();\n  const auto r = f.GetResult();\n  ASSERT_FALSE(r.HasValue());\n")
+                    .append("  EXPECT_EQ(r.Error(), ara::com::MakeErrorCode(ara::com::ComErrc::kServiceNotAvailable));\n")
+                    .append("  EXPECT_EQ(poller.calls, 0U);\n}\n\n");
+        }
         sb.append("}  // namespace\n");
         out.put("test/" + si.name + "_test.cpp", sb.toString());
     }
@@ -733,7 +895,7 @@ public final class CppGenerator {
         exe.ifPresent(x -> out.put("src/" + pr.name + "/main.cpp", sb.toString()));
     }
 
-    private void cmake() {
+    private void cmake(java.util.Set<String> processes) {
         StringBuilder sb = new StringBuilder();
         sb.append("# Generated by AraConfig. DO NOT EDIT.\ncmake_minimum_required(VERSION 3.14)\n")
                 .append("project(").append(p.name).append("_gen CXX)\n\n")
@@ -749,18 +911,19 @@ public final class CppGenerator {
                 .append("target_compile_options(").append(p.name)
                 .append("_api INTERFACE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror -fno-exceptions)\n\n");
         for (Process pr : p.processes) {
-            if (out.containsKey("src/" + pr.name + "/main.cpp")) {
-                sb.append("add_executable(").append(pr.name).append(" src/").append(pr.name).append("/main.cpp)\n")
-                        .append("target_link_libraries(").append(pr.name).append(" PRIVATE ").append(p.name)
-                        .append("_api)\n");
+            if (processes.contains(pr.name) && Project.find(p.executables, pr.executableRef).isPresent()) {
+                sb.append("if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/").append(pr.name).append("/main.cpp)\n")
+                        .append("  add_executable(").append(pr.name).append(" src/").append(pr.name).append("/main.cpp)\n")
+                        .append("  target_link_libraries(").append(pr.name).append(" PRIVATE ").append(p.name)
+                        .append("_api)\nendif()\n");
             }
         }
-        sb.append("\nif(ARACONFIG_BUILD_TESTS)\n  enable_testing()\n")
+        sb.append("\nfile(GLOB ARACONFIG_TESTS ${CMAKE_CURRENT_SOURCE_DIR}/test/*_test.cpp)\n")
+                .append("if(ARACONFIG_BUILD_TESTS AND ARACONFIG_TESTS)\n  enable_testing()\n")
                 .append("  set(ARACONFIG_GTEST_DIR \"\" CACHE PATH \"GoogleTest source tree (empty: find_package)\")\n")
                 .append("  if(ARACONFIG_GTEST_DIR)\n    set(INSTALL_GTEST OFF CACHE BOOL \"\" FORCE)\n")
                 .append("    add_subdirectory(${ARACONFIG_GTEST_DIR} ${CMAKE_BINARY_DIR}/googletest EXCLUDE_FROM_ALL)\n")
                 .append("  else()\n    find_package(GTest REQUIRED)\n  endif()\n")
-                .append("  file(GLOB ARACONFIG_TESTS ${CMAKE_CURRENT_SOURCE_DIR}/test/*_test.cpp)\n")
                 .append("  add_executable(").append(p.name).append("_tests ${ARACONFIG_TESTS})\n")
                 .append("  target_link_libraries(").append(p.name).append("_tests PRIVATE ").append(p.name)
                 .append("_api GTest::gtest_main)\n")

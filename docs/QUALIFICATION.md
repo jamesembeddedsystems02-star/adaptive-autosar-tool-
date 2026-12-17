@@ -17,6 +17,14 @@ and what your project still has to produce.
 | Generated code compiles with `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror -fno-exceptions` | `test.sh` |
 | clang-tidy (bugprone, cert, cppcoreguidelines, hicpp, misc, performance) is clean on generated headers; one documented deviation in the application template | see below |
 | Untrusted ARXML is parsed with DTDs and external entities disabled | `ArxmlTest.rejectsExternalEntities` |
+| ARXML element types that aren't supported are reported, not silently dropped | `ArxmlTest.unsupportedElementsAreReportedNotSilentlyDropped` |
+| The runtime and the generated tests run clean under AddressSanitizer, UBSan and ThreadSanitizer | release checklist |
+| A per-run generation report (generators, arguments, scope, files) | `generation_report.html` |
+| Atomic save, transactional generation with rollback, stale-file detection | `RobustnessTest` |
+| Bounded, cancellable import; malformed input is rejected with a controlled error | `RobustnessTest` |
+| References resolved by qualified path; ambiguity and wrong DEST rejected | `RobustnessTest` |
+| CLI errors are controlled (invalid paths, output/input collisions) | `CliTest` |
+| Java tests also run on Windows | CI job `windows` |
 
 ## What your project still has to do
 
@@ -45,7 +53,7 @@ and what your project still has to produce.
    ara::com (for example MICROSAR Adaptive) with its SOME/IP and E2E
    implementation.
 
-## Known limitations of 0.1.0
+## Known limitations of 0.2.0
 
 - The Eclipse UI bundles aren't included yet: this workspace couldn't reach
   the Eclipse p2 repositories. The headless core and CLI are complete.
@@ -55,5 +63,11 @@ and what your project still has to produce.
   those tools won't interpret them.
 - Diagnostics (ara::diag) and Update and Configuration Management are not
   modelled yet.
-- `MethodCallProcessingMode::kPoll` is accepted, but the loopback binding
-  always dispatches in event mode.
+- E2E profiles are configuration only. The loopback runtime doesn't serialize
+  data, so it doesn't compute or check E2E protection.
+- Enumerations are exported as `TYPE_REFERENCE` data types, with their
+  enumerators stored in an SDG.
+- The ARXML layout hasn't yet been checked against the AUTOSAR XSD or by an
+  import into DaVinci (#3; needs the licensed schemas).
+- Symbolic-link checks are check-then-write. A concurrent process swapping a
+  directory for a link between the check and the write isn't prevented.

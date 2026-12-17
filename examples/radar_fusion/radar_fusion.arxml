@@ -626,6 +626,86 @@
           </ELEMENTS>
         </AR-PACKAGE>
         <AR-PACKAGE>
+          <SHORT-NAME>Network</SHORT-NAME>
+          <ELEMENTS>
+            <ETHERNET-CLUSTER>
+              <SHORT-NAME>EthernetCluster</SHORT-NAME>
+              <ETHERNET-CLUSTER-VARIANTS>
+                <ETHERNET-CLUSTER-CONDITIONAL>
+                  <PHYSICAL-CHANNELS>
+                    <ETHERNET-PHYSICAL-CHANNEL>
+                      <SHORT-NAME>EthernetChannel</SHORT-NAME>
+                      <NETWORK-ENDPOINTS>
+                        <NETWORK-ENDPOINT>
+                          <SHORT-NAME>AdasEcu_eth0</SHORT-NAME>
+                          <ADMIN-DATA>
+                            <SDGS>
+                              <SDG GID="AraConfig.NetworkEndpoint">
+                                <SD GID="vlanId">0</SD>
+                                <SD GID="sdMulticastAddress">224.224.224.245</SD>
+                                <SD GID="sdPort">30490</SD>
+                              </SDG>
+                            </SDGS>
+                          </ADMIN-DATA>
+                          <NETWORK-ENDPOINT-ADDRESSES>
+                            <IPV-4-CONFIGURATION>
+                              <IPV-4-ADDRESS>192.168.10.10</IPV-4-ADDRESS>
+                              <IPV-4-ADDRESS-SOURCE>FIXED</IPV-4-ADDRESS-SOURCE>
+                              <NETWORK-MASK>255.255.255.0</NETWORK-MASK>
+                            </IPV-4-CONFIGURATION>
+                          </NETWORK-ENDPOINT-ADDRESSES>
+                        </NETWORK-ENDPOINT>
+                        <NETWORK-ENDPOINT>
+                          <SHORT-NAME>InfotainmentEcu_eth0</SHORT-NAME>
+                          <ADMIN-DATA>
+                            <SDGS>
+                              <SDG GID="AraConfig.NetworkEndpoint">
+                                <SD GID="vlanId">0</SD>
+                                <SD GID="sdMulticastAddress">224.224.224.245</SD>
+                                <SD GID="sdPort">30490</SD>
+                              </SDG>
+                            </SDGS>
+                          </ADMIN-DATA>
+                          <NETWORK-ENDPOINT-ADDRESSES>
+                            <IPV-4-CONFIGURATION>
+                              <IPV-4-ADDRESS>192.168.10.20</IPV-4-ADDRESS>
+                              <IPV-4-ADDRESS-SOURCE>FIXED</IPV-4-ADDRESS-SOURCE>
+                              <NETWORK-MASK>255.255.255.0</NETWORK-MASK>
+                            </IPV-4-CONFIGURATION>
+                          </NETWORK-ENDPOINT-ADDRESSES>
+                        </NETWORK-ENDPOINT>
+                      </NETWORK-ENDPOINTS>
+                    </ETHERNET-PHYSICAL-CHANNEL>
+                  </PHYSICAL-CHANNELS>
+                </ETHERNET-CLUSTER-CONDITIONAL>
+              </ETHERNET-CLUSTER-VARIANTS>
+            </ETHERNET-CLUSTER>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
+          <SHORT-NAME>MachineDesigns</SHORT-NAME>
+          <ELEMENTS>
+            <MACHINE-DESIGN>
+              <SHORT-NAME>AdasEcu_Design</SHORT-NAME>
+              <COMMUNICATION-CONNECTORS>
+                <ETHERNET-COMMUNICATION-CONNECTOR>
+                  <SHORT-NAME>eth0</SHORT-NAME>
+                  <UNICAST-NETWORK-ENDPOINT-REF DEST="NETWORK-ENDPOINT">/RadarFusion/Network/EthernetCluster/EthernetChannel/AdasEcu_eth0</UNICAST-NETWORK-ENDPOINT-REF>
+                </ETHERNET-COMMUNICATION-CONNECTOR>
+              </COMMUNICATION-CONNECTORS>
+            </MACHINE-DESIGN>
+            <MACHINE-DESIGN>
+              <SHORT-NAME>InfotainmentEcu_Design</SHORT-NAME>
+              <COMMUNICATION-CONNECTORS>
+                <ETHERNET-COMMUNICATION-CONNECTOR>
+                  <SHORT-NAME>eth0</SHORT-NAME>
+                  <UNICAST-NETWORK-ENDPOINT-REF DEST="NETWORK-ENDPOINT">/RadarFusion/Network/EthernetCluster/EthernetChannel/InfotainmentEcu_eth0</UNICAST-NETWORK-ENDPOINT-REF>
+                </ETHERNET-COMMUNICATION-CONNECTOR>
+              </COMMUNICATION-CONNECTORS>
+            </MACHINE-DESIGN>
+          </ELEMENTS>
+        </AR-PACKAGE>
+        <AR-PACKAGE>
           <SHORT-NAME>Machines</SHORT-NAME>
           <ELEMENTS>
             <MACHINE>
@@ -648,6 +728,7 @@
                   <TYPE-TREF DEST="MODE-DECLARATION-GROUP">/RadarFusion/ModeDeclarationGroups/AdasEcu_AdasFG</TYPE-TREF>
                 </MODE-DECLARATION-GROUP-PROTOTYPE>
               </FUNCTION-GROUPS>
+              <MACHINE-DESIGN-REF DEST="MACHINE-DESIGN">/RadarFusion/MachineDesigns/AdasEcu_Design</MACHINE-DESIGN-REF>
             </MACHINE>
             <MACHINE>
               <SHORT-NAME>InfotainmentEcu</SHORT-NAME>
@@ -665,66 +746,36 @@
                   <TYPE-TREF DEST="MODE-DECLARATION-GROUP">/RadarFusion/ModeDeclarationGroups/InfotainmentEcu_MachineFG</TYPE-TREF>
                 </MODE-DECLARATION-GROUP-PROTOTYPE>
               </FUNCTION-GROUPS>
+              <MACHINE-DESIGN-REF DEST="MACHINE-DESIGN">/RadarFusion/MachineDesigns/InfotainmentEcu_Design</MACHINE-DESIGN-REF>
             </MACHINE>
-          </ELEMENTS>
-        </AR-PACKAGE>
-        <AR-PACKAGE>
-          <SHORT-NAME>Endpoints_AdasEcu</SHORT-NAME>
-          <ELEMENTS>
-            <NETWORK-ENDPOINT>
-              <SHORT-NAME>eth0</SHORT-NAME>
-              <ADMIN-DATA>
-                <SDGS>
-                  <SDG GID="AraConfig.NetworkEndpoint">
-                    <SD GID="vlanId">0</SD>
-                    <SD GID="sdMulticastAddress">224.224.224.245</SD>
-                    <SD GID="sdPort">30490</SD>
-                  </SDG>
-                </SDGS>
-              </ADMIN-DATA>
-              <NETWORK-ENDPOINT-ADDRESSES>
-                <IPV-4-CONFIGURATION>
-                  <IPV-4-ADDRESS>192.168.10.10</IPV-4-ADDRESS>
-                  <IPV-4-ADDRESS-SOURCE>FIXED</IPV-4-ADDRESS-SOURCE>
-                  <NETWORK-MASK>255.255.255.0</NETWORK-MASK>
-                </IPV-4-CONFIGURATION>
-              </NETWORK-ENDPOINT-ADDRESSES>
-            </NETWORK-ENDPOINT>
-          </ELEMENTS>
-        </AR-PACKAGE>
-        <AR-PACKAGE>
-          <SHORT-NAME>Endpoints_InfotainmentEcu</SHORT-NAME>
-          <ELEMENTS>
-            <NETWORK-ENDPOINT>
-              <SHORT-NAME>eth0</SHORT-NAME>
-              <ADMIN-DATA>
-                <SDGS>
-                  <SDG GID="AraConfig.NetworkEndpoint">
-                    <SD GID="vlanId">0</SD>
-                    <SD GID="sdMulticastAddress">224.224.224.245</SD>
-                    <SD GID="sdPort">30490</SD>
-                  </SDG>
-                </SDGS>
-              </ADMIN-DATA>
-              <NETWORK-ENDPOINT-ADDRESSES>
-                <IPV-4-CONFIGURATION>
-                  <IPV-4-ADDRESS>192.168.10.20</IPV-4-ADDRESS>
-                  <IPV-4-ADDRESS-SOURCE>FIXED</IPV-4-ADDRESS-SOURCE>
-                  <NETWORK-MASK>255.255.255.0</NETWORK-MASK>
-                </IPV-4-CONFIGURATION>
-              </NETWORK-ENDPOINT-ADDRESSES>
-            </NETWORK-ENDPOINT>
           </ELEMENTS>
         </AR-PACKAGE>
         <AR-PACKAGE>
           <SHORT-NAME>StartupConfigs</SHORT-NAME>
           <ELEMENTS>
-            <STARTUP-CONFIG>
-              <SHORT-NAME>RadarProc_StartupConfig</SHORT-NAME>
-              <SCHEDULING-POLICY>SCHED_FIFO</SCHEDULING-POLICY>
-              <SCHEDULING-PRIORITY>60</SCHEDULING-PRIORITY>
-              <TERMINATION-BEHAVIOR>PROCESS-IS-SELF-TERMINATING</TERMINATION-BEHAVIOR>
-            </STARTUP-CONFIG>
+            <STARTUP-CONFIG-SET>
+              <SHORT-NAME>StartupConfigSet</SHORT-NAME>
+              <STARTUP-CONFIGS>
+                <STARTUP-CONFIG>
+                  <SHORT-NAME>RadarProc_StartupConfig</SHORT-NAME>
+                  <SCHEDULING-POLICY>SCHED_FIFO</SCHEDULING-POLICY>
+                  <SCHEDULING-PRIORITY>60</SCHEDULING-PRIORITY>
+                  <TERMINATION-BEHAVIOR>PROCESS-IS-SELF-TERMINATING</TERMINATION-BEHAVIOR>
+                </STARTUP-CONFIG>
+                <STARTUP-CONFIG>
+                  <SHORT-NAME>FusionProc_StartupConfig</SHORT-NAME>
+                  <SCHEDULING-POLICY>SCHED_FIFO</SCHEDULING-POLICY>
+                  <SCHEDULING-PRIORITY>50</SCHEDULING-PRIORITY>
+                  <TERMINATION-BEHAVIOR>PROCESS-IS-SELF-TERMINATING</TERMINATION-BEHAVIOR>
+                </STARTUP-CONFIG>
+                <STARTUP-CONFIG>
+                  <SHORT-NAME>HmiProc_StartupConfig</SHORT-NAME>
+                  <SCHEDULING-POLICY>SCHED_OTHER</SCHEDULING-POLICY>
+                  <SCHEDULING-PRIORITY>0</SCHEDULING-PRIORITY>
+                  <TERMINATION-BEHAVIOR>PROCESS-IS-SELF-TERMINATING</TERMINATION-BEHAVIOR>
+                </STARTUP-CONFIG>
+              </STARTUP-CONFIGS>
+            </STARTUP-CONFIG-SET>
             <PROCESS-TO-MACHINE-MAPPING-SET>
               <SHORT-NAME>ProcessToMachineMappings</SHORT-NAME>
               <PROCESS-TO-MACHINE-MAPPINGS>
@@ -745,18 +796,6 @@
                 </PROCESS-TO-MACHINE-MAPPING>
               </PROCESS-TO-MACHINE-MAPPINGS>
             </PROCESS-TO-MACHINE-MAPPING-SET>
-            <STARTUP-CONFIG>
-              <SHORT-NAME>FusionProc_StartupConfig</SHORT-NAME>
-              <SCHEDULING-POLICY>SCHED_FIFO</SCHEDULING-POLICY>
-              <SCHEDULING-PRIORITY>50</SCHEDULING-PRIORITY>
-              <TERMINATION-BEHAVIOR>PROCESS-IS-SELF-TERMINATING</TERMINATION-BEHAVIOR>
-            </STARTUP-CONFIG>
-            <STARTUP-CONFIG>
-              <SHORT-NAME>HmiProc_StartupConfig</SHORT-NAME>
-              <SCHEDULING-POLICY>SCHED_OTHER</SCHEDULING-POLICY>
-              <SCHEDULING-PRIORITY>0</SCHEDULING-PRIORITY>
-              <TERMINATION-BEHAVIOR>PROCESS-IS-SELF-TERMINATING</TERMINATION-BEHAVIOR>
-            </STARTUP-CONFIG>
           </ELEMENTS>
         </AR-PACKAGE>
         <AR-PACKAGE>
@@ -790,7 +829,7 @@
                       <TARGET-MODE-DECLARATION-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/AdasEcu_AdasFG/Degraded</TARGET-MODE-DECLARATION-REF>
                     </FUNCTION-GROUP-STATE-IREF>
                   </FUNCTION-GROUP-STATE-IREFS>
-                  <STARTUP-CONFIG-REF DEST="STARTUP-CONFIG">/RadarFusion/StartupConfigs/RadarProc_StartupConfig</STARTUP-CONFIG-REF>
+                  <STARTUP-CONFIG-REF DEST="STARTUP-CONFIG">/RadarFusion/StartupConfigs/StartupConfigSet/RadarProc_StartupConfig</STARTUP-CONFIG-REF>
                 </STATE-DEPENDENT-STARTUP-CONFIG>
               </STATE-DEPENDENT-STARTUP-CONFIGS>
             </PROCESS>
@@ -823,7 +862,7 @@
                       <TARGET-MODE-DECLARATION-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/AdasEcu_AdasFG/Degraded</TARGET-MODE-DECLARATION-REF>
                     </FUNCTION-GROUP-STATE-IREF>
                   </FUNCTION-GROUP-STATE-IREFS>
-                  <STARTUP-CONFIG-REF DEST="STARTUP-CONFIG">/RadarFusion/StartupConfigs/FusionProc_StartupConfig</STARTUP-CONFIG-REF>
+                  <STARTUP-CONFIG-REF DEST="STARTUP-CONFIG">/RadarFusion/StartupConfigs/StartupConfigSet/FusionProc_StartupConfig</STARTUP-CONFIG-REF>
                 </STATE-DEPENDENT-STARTUP-CONFIG>
               </STATE-DEPENDENT-STARTUP-CONFIGS>
             </PROCESS>
@@ -850,7 +889,7 @@
                       <TARGET-MODE-DECLARATION-REF DEST="MODE-DECLARATION">/RadarFusion/ModeDeclarationGroups/InfotainmentEcu_MachineFG/Running</TARGET-MODE-DECLARATION-REF>
                     </FUNCTION-GROUP-STATE-IREF>
                   </FUNCTION-GROUP-STATE-IREFS>
-                  <STARTUP-CONFIG-REF DEST="STARTUP-CONFIG">/RadarFusion/StartupConfigs/HmiProc_StartupConfig</STARTUP-CONFIG-REF>
+                  <STARTUP-CONFIG-REF DEST="STARTUP-CONFIG">/RadarFusion/StartupConfigs/StartupConfigSet/HmiProc_StartupConfig</STARTUP-CONFIG-REF>
                 </STATE-DEPENDENT-STARTUP-CONFIG>
               </STATE-DEPENDENT-STARTUP-CONFIGS>
             </PROCESS>
