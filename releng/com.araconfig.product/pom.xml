@@ -20,7 +20,7 @@
         <configuration>
           <products>
             <product>
-              <id>com.araconfig.ui.product</id>
+              <id>com.araconfig.product</id>
               <rootFolder>araconfig</rootFolder>
               <archiveFileName>araconfig-desktop-${unqualifiedVersion}</archiveFileName>
             </product>
