@@ -11,6 +11,7 @@
 #define ARA_COM_COM_H_
 
 #include <cstddef>
+#include <cstdlib>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -104,6 +105,20 @@ template <typename T>
 using ServiceHandleContainer = std::vector<T>;
 using EventReceiveHandler = std::function<void()>;
 
+/// Handle of an active StartFindService request.
+class FindServiceHandle final {
+ public:
+  explicit FindServiceHandle(std::uint64_t id) noexcept : id_(id) {}
+  std::uint64_t Value() const noexcept { return id_; }
+  bool operator==(const FindServiceHandle& o) const noexcept { return id_ == o.id_; }
+
+ private:
+  std::uint64_t id_;
+};
+
+template <typename HandleType>
+using FindServiceHandler = std::function<void(ServiceHandleContainer<HandleType>, FindServiceHandle)>;
+
 // ------------------------------------------------------------------ loopback binding
 namespace runtime {
 
@@ -112,10 +127,40 @@ class ServiceBinding final {
  public:
   using Sink = std::function<void(const std::shared_ptr<const void>&)>;
 
-  ServiceBinding(ServiceId service, InstanceId instance) : service_(service), instance_(instance) {}
+  ServiceBinding(ServiceId service, InstanceId instance, std::uint8_t major_version = 1U)
+      : service_(service), instance_(instance), major_version_(major_version) {}
 
   ServiceId Service() const noexcept { return service_; }
   InstanceId Instance() const noexcept { return instance_; }
+  std::uint8_t MajorVersion() const noexcept { return major_version_; }
+
+  /// kPoll: incoming method calls are queued until ProcessNext().
+  void SetPollMode(bool poll) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    poll_ = poll;
+  }
+  bool PollMode() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return poll_;
+  }
+  void Enqueue(std::function<void()> call) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    pending_.push_back(std::move(call));
+  }
+  /// Executes the oldest queued call; false when none was pending.
+  bool ProcessNext() {
+    std::function<void()> call;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      if (pending_.empty()) {
+        return false;
+      }
+      call = std::move(pending_.front());
+      pending_.pop_front();
+    }
+    call();
+    return true;
+  }
 
   bool IsOffered() const {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -171,8 +216,11 @@ class ServiceBinding final {
  private:
   const ServiceId service_;
   const InstanceId instance_;
+  const std::uint8_t major_version_;
   mutable std::mutex mutex_;
   bool offered_{false};
+  bool poll_{false};
+  std::deque<std::function<void()>> pending_;
   std::size_t next_token_{0U};
   std::map<ElementId, std::map<std::size_t, Sink>> sinks_;
   std::map<ElementId, std::shared_ptr<void>> handlers_;
@@ -186,35 +234,81 @@ class Registry final {
     return registry;
   }
 
+  /// Called with the binding when the instance appears, with nullptr when it disappears,
+  /// and with the id of the find request.
+  using FindHandler = std::function<void(const std::shared_ptr<ServiceBinding>&, std::uint64_t)>;
+  using Notification = std::pair<FindHandler, std::uint64_t>;
+
   core::Result<void> Offer(const std::shared_ptr<ServiceBinding>& binding) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    const auto key = std::make_pair(binding->Service(), binding->Instance());
-    const auto it = offered_.find(key);
-    if (it != offered_.end() && !it->second.expired()) {
-      const auto other = it->second.lock();
-      if (other && other.get() != binding.get() && other->IsOffered()) {
-        return core::Result<void>(MakeErrorCode(ComErrc::kServiceAlreadyOffered));
+    std::vector<Notification> notify;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      const auto key = std::make_pair(binding->Service(), binding->Instance());
+      const auto it = offered_.find(key);
+      if (it != offered_.end() && !it->second.expired()) {
+        const auto other = it->second.lock();
+        if (other && other.get() != binding.get() && other->IsOffered()) {
+          return core::Result<void>(MakeErrorCode(ComErrc::kServiceAlreadyOffered));
+        }
       }
+      offered_[key] = binding;
+      binding->SetOffered(true);
+      notify = Matching(binding->Service(), binding->Instance(), binding->MajorVersion());
     }
-    offered_[key] = binding;
-    binding->SetOffered(true);
+    for (const auto& n : notify) {
+      n.first(binding, n.second);
+    }
     return core::Result<void>();
   }
 
   void StopOffer(const std::shared_ptr<ServiceBinding>& binding) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    binding->SetOffered(false);
-    offered_.erase(std::make_pair(binding->Service(), binding->Instance()));
+    std::vector<Notification> notify;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      const bool was_offered = binding->IsOffered();
+      binding->SetOffered(false);
+      const auto key = std::make_pair(binding->Service(), binding->Instance());
+      const auto it = offered_.find(key);
+      if ((it != offered_.end()) && (it->second.lock() == binding)) {
+        offered_.erase(it);
+      }
+      if (was_offered) {
+        notify = Matching(binding->Service(), binding->Instance(), binding->MajorVersion());
+      }
+    }
+    for (const auto& n : notify) {
+      n.first(nullptr, n.second);
+    }
   }
 
-  std::shared_ptr<ServiceBinding> Find(ServiceId service, InstanceId instance) const {
+  /// Finds an offered instance with a compatible (equal) major version.
+  std::shared_ptr<ServiceBinding> Find(ServiceId service, InstanceId instance, std::uint8_t major_version) const {
     std::lock_guard<std::mutex> lock(mutex_);
     const auto it = offered_.find(std::make_pair(service, instance));
     if (it == offered_.end()) {
       return nullptr;
     }
     auto b = it->second.lock();
-    return (b && b->IsOffered()) ? b : nullptr;
+    return (b && b->IsOffered() && (b->MajorVersion() == major_version)) ? b : nullptr;
+  }
+
+  /// Registers a find request; the handler is called now (if available) and on every change.
+  std::uint64_t StartFind(ServiceId service, InstanceId instance, std::uint8_t major_version, FindHandler handler) {
+    std::shared_ptr<ServiceBinding> current;
+    std::uint64_t id;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      id = ++next_find_id_;
+      finds_[id] = FindRequest{service, instance, major_version, handler};
+    }
+    current = Find(service, instance, major_version);
+    handler(current, id);
+    return id;
+  }
+
+  void StopFind(std::uint64_t id) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    finds_.erase(id);
   }
 
   /// Maps an instance specifier to an instance id (service instance manifest).
@@ -237,14 +331,46 @@ class Registry final {
     std::lock_guard<std::mutex> lock(mutex_);
     offered_.clear();
     mapping_.clear();
+    finds_.clear();
   }
 
  private:
+  struct FindRequest {
+    ServiceId service;
+    InstanceId instance;
+    std::uint8_t major_version;
+    FindHandler handler;
+  };
+
   Registry() = default;
+
+  std::vector<Notification> Matching(ServiceId service, InstanceId instance, std::uint8_t major) const {
+    std::vector<Notification> out;
+    for (const auto& f : finds_) {
+      if ((f.second.service == service) && (f.second.instance == instance) && (f.second.major_version == major)) {
+        out.emplace_back(f.second.handler, f.first);
+      }
+    }
+    return out;
+  }
+
   mutable std::mutex mutex_;
   std::map<std::pair<ServiceId, InstanceId>, std::weak_ptr<ServiceBinding>> offered_;
   std::map<core::String, InstanceId> mapping_;
+  std::map<std::uint64_t, FindRequest> finds_;
+  std::uint64_t next_find_id_{0U};
 };
+
+/// Resolves an instance specifier for a skeleton constructor. As in the
+/// ara::com specification, an unresolvable specifier is a violation and
+/// terminates the process (no exceptions are used).
+inline InstanceIdentifier ResolveOrAbort(const core::InstanceSpecifier& specifier) {
+  const core::Result<InstanceIdentifier> id = Registry::Instance().Resolve(specifier);
+  if (!id.HasValue()) {
+    std::abort();
+  }
+  return id.Value();
+}
 
 // ------------------------------------------------------------------ skeleton side
 template <typename T>
@@ -293,9 +419,10 @@ class SkeletonField final {
                            }));
     }
     if (setter_ != 0U) {
-      std::shared_ptr<ServiceBinding> b = binding_;
+      // Weak: the handler is owned by the binding, a strong capture would be a reference cycle.
+      std::weak_ptr<ServiceBinding> weak = binding_;
       const ElementId notifier_id = notifier_;
-      binding_->SetHandler(setter_, std::make_shared<SetHandler>([state, b, notifier_id](const T& v) -> core::Future<T> {
+      binding_->SetHandler(setter_, std::make_shared<SetHandler>([state, weak, notifier_id](const T& v) -> core::Future<T> {
                              SetHandler handler;
                              {
                                std::lock_guard<std::mutex> lock(state->mutex);
@@ -313,7 +440,8 @@ class SkeletonField final {
                                  state->value = accepted.Value();
                                  state->has_value = true;
                                }
-                               if (notifier_id != 0U) {
+                               const std::shared_ptr<ServiceBinding> b = weak.lock();
+                               if ((notifier_id != 0U) && b) {
                                  b->Publish(notifier_id, std::make_shared<const T>(accepted.Value()));
                                }
                              }
@@ -448,7 +576,7 @@ class ProxyEvent final {
     return core::Result<std::size_t>(batch.size());
   }
 
-  std::size_t GetFreeSampleCount() const noexcept {
+  std::size_t GetFreeSampleCount() const {
     std::lock_guard<std::mutex> lock(state_->mutex);
     return state_->max_samples - state_->queue.size();
   }

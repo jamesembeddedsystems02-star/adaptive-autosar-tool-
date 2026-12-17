@@ -39,9 +39,9 @@ AraConfig doesn't read or write them.
 
 ```bash
 ./build.sh                                    # JDK 17+, no other dependencies
-java -jar build/araconfig.jar new --sample radar-fusion radar.arxml
-java -jar build/araconfig.jar validate radar.arxml --report report.html
-java -jar build/araconfig.jar generate radar.arxml -o gen
+java -jar build/araconfig.jar new --sample radar-fusion project/radar.arxml
+java -jar build/araconfig.jar validate -p project --report report.html
+java -jar build/araconfig.jar generate -p project -o gen
 cmake -S gen -B gen/build -DARACONFIG_RUNTIME_DIR=$PWD/runtime && cmake --build gen/build
 (cd gen/build && ctest)
 ```
@@ -55,13 +55,31 @@ JUNIT_CP=junit-4.13.2.jar:hamcrest-core-1.3.jar GTEST_DIR=/path/to/googletest ./
 
 ## CLI
 
+The CLI follows DaVinci's `DvCliAdaptive`. A project (`-p`) is one or more
+ARXML files or folders; every `*.arxml` below a folder is merged. Commands can
+be abbreviated (`val`, `l-s`, `list-M-F`).
+
 | Command | Purpose |
 |---|---|
 | `new --sample radar-fusion OUT.arxml` | Create the example project |
-| `validate FILE... [--report r.html] [--fix -o OUT.arxml]` | Run all rules; optionally apply the solving actions |
-| `generate FILE... -o DIR` | Generate code and configuration (refused while errors exist) |
-| `export FILE... -o OUT.arxml [--release R23-11]` | Merge files and/or retarget the AUTOSAR release |
-| `info FILE...` | Element counts |
+| `info -p PROJECT` | Element counts |
+| `list-model-files -p PROJECT` | ARXML files that make up the project |
+| `list-scopes -p PROJECT` | Model scopes: `All`, `Machine:`, `Executable:`, `Process:` |
+| `list-generators` | Generators and their arguments |
+| `validate -p PROJECT [--report r.html] [--fix -o OUT.arxml]` | Run all rules on the whole project; optionally apply the solving actions |
+| `generate -p PROJECT -o DIR [-m G1,G2] [-x G] [--scope S] [--generator-arg G:key=value]` | Validate, then run the selected generators for the selected scope (refused while errors exist) |
+| `export -p PROJECT -o OUT.arxml [--release R23-11]` | Merge into one file and/or retarget the AUTOSAR release |
+
+Example, matching Vector's CI script:
+
+```bash
+araconfig generate -p project --output src-gen -m cpp-api,com-config,vsomeip \
+  --scope Machine:AdasEcu --generator-arg vsomeip:log-level=debug
+```
+
+Import warnings go to stderr, including ARXML element types AraConfig doesn't
+support. Those elements are not imported, so they'll be missing from exported
+ARXML.
 
 Exit codes: `0` ok, `1` validation errors, `2` usage, `3` I/O or ARXML error.
 
@@ -76,15 +94,23 @@ Exit codes: `0` ok, `1` validation errors, `2` usage, `3` I/O or ARXML error.
 
 ## What is generated
 
-| Output | Notes |
+| Generator | Output |
 |---|---|
-| `include/<ns>/<Type>.h` | C++14 data types |
-| `include/<ns>/<Iface>_common.h`, `_proxy.h`, `_skeleton.h` | ara::com service API (FindService, OfferService, events, methods, fields) |
-| `test/<Iface>_test.cpp` | GoogleTest unit tests for every event, method and field, plus error paths |
-| `src/<Process>/main.cpp` | Application template, written once and never overwritten |
-| `manifests/<machine>/...json` | Machine, execution, service instance and platform manifests |
-| `vsomeip/<machine>.json` | vsomeip 3 configuration |
-| `generation_log.json` | Tool version and SHA-256 per file (tool qualification evidence) |
+| `cpp-api` | `include/<ns>/<Type>.h` data types; `include/<ns>/<Iface>_common.h`, `_proxy.h`, `_skeleton.h` (ara::com: FindService, StartFindService, OfferService, events, methods incl. kPoll, fields); instance-specifier mappings |
+| `cpp-tests` | `test/<Iface>_test.cpp`: GoogleTest for every event, method and field, error paths, find/offer, poll mode, version check |
+| `app-templates` | `src/<Process>/main.cpp`, written once and kept on regeneration (`app-templates:overwrite=true` to replace) |
+| `cmake` | `CMakeLists.txt` |
+| `exec-manifest` | `manifests/<machine>/<process>/execution_manifest.json` |
+| `com-config` | `com_design.json` (generation time: interfaces, ids, versions) and `com_runtime.json` (deployed: instances, endpoints, ports, SD, E2E, secure channel) |
+| `platform-manifest` | `platform_manifest.json`: Log and Trace, Persistency, PHM, Crypto, IAM |
+| `machine-manifest` | `manifests/<machine>/machine_manifest.json` |
+| `vsomeip` | `vsomeip/<machine>.json` (vsomeip 3) |
+
+Every run also writes `generation_log.json` (tool version, scope, generators,
+SHA-256 per file) and `generation_report.html`.
+
+The JSON schemas are AraConfig's own. They aren't MICROSAR's Forge/runtime
+formats.
 
 The generated code follows the AUTOSAR C++14 guidelines that apply to
 generated code and builds with `-Werror -fno-exceptions`. See
@@ -115,8 +141,7 @@ Download `araconfig-<version>.jar` (needs Java 17+), the C++ runtime headers and
 
 ## Status
 
-0.1.0 contains the headless tool chain: model, ARXML, 77 validation rules,
-generators and CLI, covered by 33 Java tests and 24 generated C++ tests.
+0.2.0 contains the headless tool chain: model, ARXML, 77 validation rules, 9 generators and the CLI. It is covered by 43 Java tests and 33 generated C++ tests, which also run clean under AddressSanitizer, UBSan and ThreadSanitizer.
 
 Next:
 

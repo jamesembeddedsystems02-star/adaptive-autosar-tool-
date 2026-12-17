@@ -45,16 +45,42 @@ final class ManifestGenerator {
         this.out = out;
     }
 
-    void generate() {
-        for (Machine m : p.machines) {
+    void machines(java.util.Set<String> processes) {
+        for (Machine m : machinesInScope(processes)) {
             machine(m);
-            vsomeip(m);
         }
-        for (Process pr : p.processes) {
-            execution(pr);
-            serviceInstances(pr);
-            platform(pr);
+    }
+
+    void vsomeip(java.util.Set<String> processes, String logLevel) {
+        for (Machine m : machinesInScope(processes)) {
+            vsomeip(m, logLevel);
         }
+    }
+
+    void execution(java.util.Set<String> processes) {
+        p.processes.stream().filter(x -> processes.contains(x.name)).forEach(this::execution);
+    }
+
+    void communication(java.util.Set<String> processes) {
+        p.processes.stream().filter(x -> processes.contains(x.name)).forEach(x -> {
+            comDesign(x);
+            comRuntime(x);
+        });
+    }
+
+    void platform(java.util.Set<String> processes) {
+        p.processes.stream().filter(x -> processes.contains(x.name)).forEach(this::platform);
+    }
+
+    private List<Machine> machinesInScope(java.util.Set<String> processes) {
+        List<Machine> list = new ArrayList<>();
+        for (Machine m : p.machines) {
+            if (processes.size() == p.processes.size()
+                    || p.processes.stream().anyMatch(x -> processes.contains(x.name) && x.machineRef.equals(m.name))) {
+                list.add(m);
+            }
+        }
+        return list;
     }
 
     private static String hex(int v) {
@@ -124,8 +150,86 @@ final class ManifestGenerator {
         out.put("manifests/" + pr.machineRef + "/" + pr.name + "/execution_manifest.json", Json.write(root));
     }
 
-    private void serviceInstances(Process pr) {
+    /**
+     * Generation-time communication configuration: which service interfaces the
+     * process provides or requires, with SOME/IP ids and versions. Consumed by
+     * code generation; changing it requires a rebuild.
+     */
+    private void comDesign(Process pr) {
         Map<String, Object> root = Json.obj();
+        root.put("schema", "araconfig.com-design/1");
+        root.put("process", pr.name);
+        List<Object> list = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.TreeSet<>();
+        for (ServiceInstance si : p.instances) {
+            if (!si.processRef.equals(pr.name) || !seen.add(si.deploymentRef + "/" + si.kind)) {
+                continue;
+            }
+            Optional<SomeipDeployment> d = Project.find(p.deployments, si.deploymentRef);
+            if (d.isEmpty()) {
+                continue;
+            }
+            Map<String, Object> o = Json.obj();
+            o.put("serviceInterface", d.get().interfaceRef);
+            o.put("role", si.kind == PortKind.PROVIDED ? "SKELETON" : "PROXY");
+            o.put("deployment", d.get().name);
+            o.put("serviceId", hex(d.get().serviceId));
+            p.instanceInterface(si).ifPresent(sif -> {
+                o.put("majorVersion", sif.majorVersion);
+                o.put("minorVersion", sif.minorVersion);
+            });
+            List<Object> events = new ArrayList<>();
+            for (EventDeployment ed : d.get().events) {
+                Map<String, Object> e = Json.obj();
+                e.put("name", ed.event);
+                e.put("id", hex(ed.eventId));
+                e.put("transport", ed.transport.name());
+                events.add(e);
+            }
+            o.put("events", events);
+            List<Object> methods = new ArrayList<>();
+            for (var md : d.get().methods) {
+                Map<String, Object> e = Json.obj();
+                e.put("name", md.method);
+                e.put("id", hex(md.methodId));
+                e.put("transport", md.transport.name());
+                methods.add(e);
+            }
+            o.put("methods", methods);
+            List<Object> fields = new ArrayList<>();
+            for (FieldDeployment fd : d.get().fields) {
+                Map<String, Object> e = Json.obj();
+                e.put("name", fd.field);
+                e.put("getterId", hex(fd.getterId));
+                e.put("setterId", hex(fd.setterId));
+                e.put("notifierId", hex(fd.notifierId));
+                e.put("transport", fd.transport.name());
+                fields.add(e);
+            }
+            o.put("fields", fields);
+            List<Object> groups = new ArrayList<>();
+            for (EventGroup eg : d.get().eventGroups) {
+                Map<String, Object> g = Json.obj();
+                g.put("name", eg.name);
+                g.put("id", hex(eg.groupId));
+                g.put("events", new ArrayList<Object>(eg.events));
+                groups.add(g);
+            }
+            o.put("eventGroups", groups);
+            list.add(o);
+        }
+        root.put("services", list);
+        out.put("manifests/" + pr.machineRef + "/" + pr.name + "/com_design.json", Json.write(root));
+    }
+
+    /**
+     * Runtime communication configuration: instance ids, instance specifiers,
+     * network endpoints, ports, service discovery timing, E2E and secure channel.
+     * Deployed next to the binary; changing it needs no rebuild.
+     */
+    private void comRuntime(Process pr) {
+        Map<String, Object> root = Json.obj();
+        root.put("schema", "araconfig.com-runtime/1");
         root.put("process", pr.name);
         List<Object> list = new ArrayList<>();
         for (ServiceInstance si : p.instances) {
@@ -140,11 +244,9 @@ final class ManifestGenerator {
             o.put("serviceInterface", d.map(x -> x.interfaceRef).orElse(""));
             o.put("serviceId", hex(d.map(x -> x.serviceId).orElse(0)));
             o.put("instanceId", hex(si.instanceId));
-            p.instanceInterface(si).ifPresent(sif -> {
-                o.put("majorVersion", sif.majorVersion);
-                o.put("minorVersion", sif.minorVersion);
-            });
             o.put("endpoint", si.endpointRef);
+            Project.find(p.machines, pr.machineRef).flatMap(m -> Project.find(m.endpoints, si.endpointRef))
+                    .ifPresent(ep -> o.put("ipv4", ep.ipAddress));
             if (si.kind == PortKind.PROVIDED) {
                 o.put("udpPort", si.udpPort);
                 o.put("tcpPort", si.tcpPort);
@@ -160,7 +262,7 @@ final class ManifestGenerator {
             list.add(o);
         }
         root.put("serviceInstances", list);
-        out.put("manifests/" + pr.machineRef + "/" + pr.name + "/service_instance_manifest.json", Json.write(root));
+        out.put("manifests/" + pr.machineRef + "/" + pr.name + "/com_runtime.json", Json.write(root));
     }
 
     private void platform(Process pr) {
@@ -240,12 +342,12 @@ final class ManifestGenerator {
     }
 
     /** vsomeip 3 configuration for all processes of a machine. */
-    private void vsomeip(Machine m) {
+    private void vsomeip(Machine m, String logLevel) {
         Map<String, Object> root = Json.obj();
         String unicast = m.endpoints.isEmpty() ? "127.0.0.1" : m.endpoints.get(0).ipAddress;
         root.put("unicast", unicast);
         Map<String, Object> logging = Json.obj();
-        logging.put("level", "info");
+        logging.put("level", logLevel);
         logging.put("console", "true");
         root.put("logging", logging);
         List<Object> apps = new ArrayList<>();

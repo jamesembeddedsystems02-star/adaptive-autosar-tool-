@@ -94,8 +94,44 @@ public final class ArxmlReader {
         this.p = project;
     }
 
+    /** Elements AraConfig models; anything else found in ELEMENTS is reported as not imported. */
+    private static final java.util.Set<String> HANDLED = java.util.Set.of(
+            "STD-CPP-IMPLEMENTATION-DATA-TYPE", "SERVICE-INTERFACE", "ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE",
+            "EXECUTABLE", "MODE-DECLARATION-GROUP", "MACHINE", "MACHINE-DESIGN", "ETHERNET-CLUSTER",
+            "NETWORK-ENDPOINT", "STARTUP-CONFIG-SET", "STARTUP-CONFIG", "PROCESS-TO-MACHINE-MAPPING-SET", "PROCESS",
+            "SOMEIP-SERVICE-INTERFACE-DEPLOYMENT", "PROVIDED-SOMEIP-SERVICE-INSTANCE",
+            "REQUIRED-SOMEIP-SERVICE-INSTANCE", "SERVICE-INSTANCE-TO-PORT-PROTOTYPE-MAPPING");
+
+    /** Result of an import: the project and everything that was not imported cleanly. */
+    public record Import(Project project, List<String> warnings, List<Path> files) {
+    }
+
     /** Reads one or more ARXML files into a new project. */
     public static Project read(Path... files) {
+        return importFiles(files).project();
+    }
+
+    /**
+     * Reads ARXML files and/or project folders (all {@code *.arxml} below a
+     * folder, in sorted order) into one project, collecting import warnings.
+     */
+    public static Import importFiles(Path... inputs) {
+        List<Path> files = new ArrayList<>();
+        for (Path in : inputs) {
+            if (Files.isDirectory(in)) {
+                try (java.util.stream.Stream<Path> s = Files.walk(in)) {
+                    s.filter(f -> f.toString().toLowerCase(Locale.ROOT).endsWith(".arxml")).sorted()
+                            .forEach(files::add);
+                } catch (IOException e) {
+                    throw new ArxmlException("Cannot list " + in + ": " + e.getMessage(), e);
+                }
+            } else {
+                files.add(in);
+            }
+        }
+        if (files.isEmpty()) {
+            throw new ArxmlException("No ARXML files found in " + java.util.Arrays.toString(inputs));
+        }
         Project project = new Project();
         ArxmlReader r = new ArxmlReader(project);
         boolean first = true;
@@ -107,7 +143,7 @@ public final class ArxmlReader {
             }
             first = false;
         }
-        return project;
+        return new Import(project, List.copyOf(r.warnings), List.copyOf(files));
     }
 
     public static Project read(InputStream in) {
@@ -289,6 +325,7 @@ public final class ArxmlReader {
                 }
             }
         }
+        unsupported(doc);
         dataTypes(doc);
         interfaces(doc);
         components(doc);
@@ -298,6 +335,19 @@ public final class ArxmlReader {
         deployments(doc);
         instances(doc);
         platform(doc);
+    }
+
+    private void unsupported(Document doc) {
+        Map<String, Integer> counts = new java.util.TreeMap<>();
+        for (Element els : all(doc, "ELEMENTS")) {
+            for (Node n = els.getFirstChild(); n != null; n = n.getNextSibling()) {
+                if (n instanceof Element && !HANDLED.contains(Sdg.local(n))) {
+                    counts.merge(Sdg.local(n), 1, Integer::sum);
+                }
+            }
+        }
+        counts.forEach((tag, c) -> warnings.add(c + " " + tag + " element(s) not supported by AraConfig "
+                + "and not imported (they will be missing from exported ARXML)"));
     }
 
     private void dataTypes(Document doc) {
@@ -465,24 +515,55 @@ public final class ArxmlReader {
                 m.functionGroups.add(fg);
             }
         }
+        Map<String, Element> endpoints = new HashMap<>();
         for (Element e : all(doc, "NETWORK-ENDPOINT")) {
+            endpoints.put(name(e), e);
+        }
+        Map<String, Element> designs = new HashMap<>();
+        for (Element d : all(doc, "MACHINE-DESIGN")) {
+            designs.put(name(d), d);
+        }
+        java.util.Set<String> assigned = new java.util.HashSet<>();
+        for (Element e : all(doc, "MACHINE")) {
+            Machine m = Project.find(p.machines, name(e)).orElseThrow();
+            Element d = designs.get(refLast(e, "MACHINE-DESIGN-REF"));
+            for (Element c : kids(d, "COMMUNICATION-CONNECTORS", "ETHERNET-COMMUNICATION-CONNECTOR")) {
+                String epArxml = refLast(c, "UNICAST-NETWORK-ENDPOINT-REF");
+                Element ne = endpoints.get(epArxml);
+                if (ne == null) {
+                    warnings.add("Machine " + m.name + ": network endpoint '" + epArxml + "' not found");
+                    continue;
+                }
+                assigned.add(epArxml);
+                readEndpoint(m, name(c), ne);
+            }
+        }
+        // AraConfig 0.1.0 layout: endpoints in a package named Endpoints_<machine>.
+        for (Element e : endpoints.values()) {
+            if (assigned.contains(name(e))) {
+                continue;
+            }
             String pkg = packageOf(e);
             String mname = pkg.startsWith("Endpoints_") ? pkg.substring("Endpoints_".length())
                     : p.machines.size() == 1 ? p.machines.get(0).name : null;
             Machine m = Project.find(p.machines, mname).orElse(null);
             if (m == null) {
-                warnings.add("Network endpoint " + name(e) + " could not be assigned to a machine");
+                warnings.add("Network endpoint " + name(e) + " is not connected to any machine; ignored");
                 continue;
             }
-            String n = name(e);
-            NetworkEndpoint ep = upsert(m.endpoints, n, () -> new NetworkEndpoint(n));
-            ep.desc = desc(e);
-            applySdg(e, "NetworkEndpoint", ep);
-            Element ip = child(child(e, "NETWORK-ENDPOINT-ADDRESSES"), "IPV-4-CONFIGURATION");
-            if (ip != null) {
-                ep.ipAddress = txt(ip, "IPV-4-ADDRESS", ep.ipAddress);
-                ep.netmask = txt(ip, "NETWORK-MASK", ep.netmask);
-            }
+            readEndpoint(m, name(e), e);
+        }
+    }
+
+    private void readEndpoint(Machine m, String modelName, Element e) {
+        String n = modelName;
+        NetworkEndpoint ep = upsert(m.endpoints, n, () -> new NetworkEndpoint(n));
+        ep.desc = desc(e);
+        applySdg(e, "NetworkEndpoint", ep);
+        Element ip = child(child(e, "NETWORK-ENDPOINT-ADDRESSES"), "IPV-4-CONFIGURATION");
+        if (ip != null) {
+            ep.ipAddress = txt(ip, "IPV-4-ADDRESS", ep.ipAddress);
+            ep.netmask = txt(ip, "NETWORK-MASK", ep.netmask);
         }
     }
 

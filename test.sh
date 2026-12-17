@@ -12,7 +12,7 @@ javac --release 17 -Xlint:all -Werror -cp "build/classes:$JUNIT_CP" -d build/tes
   $(find tests -name '*.java')
 java -cp "build/classes:build/test-classes:$JUNIT_CP" org.junit.runner.JUnitCore \
   com.araconfig.core.tests.ValidatorTest com.araconfig.core.tests.ArxmlTest \
-  com.araconfig.core.tests.GeneratorTest com.araconfig.cli.tests.CliTest
+  com.araconfig.core.tests.GeneratorTest com.araconfig.core.tests.ScopeAndGeneratorTest com.araconfig.cli.tests.CliTest
 
 W=build/sample && rm -rf "$W" && mkdir -p "$W"
 java -jar build/araconfig.jar new --sample radar-fusion "$W/radar_fusion.arxml"
