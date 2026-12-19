@@ -1,4 +1,4 @@
-# AraConfig: Adaptive AUTOSAR configuration tool chain
+# AraConfig — Adaptive AUTOSAR ARXML Configuration Toolchain
 
 AraConfig designs, configures, validates and generates Adaptive AUTOSAR ECU
 software. It follows the same workflow and architecture as Vector's DaVinci
@@ -183,3 +183,8 @@ Next:
 4. E2E profile implementation in the runtime
 
 See [docs/QUALIFICATION.md](docs/QUALIFICATION.md) for known limitations.
+
+## Related projects
+
+- [Adaptive AUTOSAR over Ethernet: SOME/IP Radar Demo (C++17)](https://github.com/jamesembeddedsystems02-star/adaptive-autosar-)
+- [Automotive SPICE (ASPICE) Project Documentation Templates](https://github.com/jamesembeddedsystems02-star/aspice-project-documents-)
